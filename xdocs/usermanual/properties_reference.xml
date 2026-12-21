@@ -173,13 +173,24 @@ Defaults to: <code>true</code>
         <source>jmeter.laf.mac=System</source>
         Failing that, the JMeter default LAF can be defined through:
         <source>jmeter.laf=System</source>
-        If none of the above <code>jmeter.laf</code> properties are defined, JMeter uses the <code>CrossPlatform</code> LAF.
-        This is because the <code>CrossPlatform</code> LAF generally looks better than the <code>System</code> LAF.
-        See <bugzilla>52026</bugzilla> for details.
+        If none of the above <code>jmeter.laf</code> properties are defined, JMeter uses the Soft Light theme
+        (<code>org.apache.jmeter.gui.laf.soft.SoftLightLaf</code>). The other Soft UI themes are
+        <code>org.apache.jmeter.gui.laf.soft.SoftDarkLaf</code> and
+        <code>org.apache.jmeter.gui.laf.soft.SoftHighContrastLaf</code>.
     </note>
     <note>When you change Look and Feel (LAF) from JMeter GUI through menu Options &gt; Look and Feel,
-    you should restart JMeter to ensure change is fully effective.</note>
+    you should restart JMeter to ensure change is fully effective. Switching between Soft UI themes
+    applies at once.</note>
  </property>
+<property name="jmeter.laf.accent">
+    Accent color of the Soft UI themes: <code>blue</code>, <code>violet</code>, <code>teal</code> or <code>orange</code>.
+    A color picked in Options &gt; Look and Feel &gt; Accent color takes precedence.<br/>
+    Defaults to: <code>blue</code></property>
+<property name="jmeter.laf.classic_themes">
+    When <code>true</code>, Options &gt; Look and Feel also lists the classic Darklaf and Swing look and feels.
+    When <code>false</code>, a classic look and feel saved in the user preferences is replaced by the Soft UI default,
+    unless it is set with <code>jmeter.laf</code>.<br/>
+    Defaults to: <code>false</code></property>
 <property name="jmeter.loggerpanel.display">
     Display LoggerPanel.<br/>
     Defaults to: <code>false</code></property>
@@ -205,6 +216,15 @@ Defaults to: <code>true</code>
         Enables the unified menubar on Windows when using a Darklaf Look and Feel.<br/>
         This property only has an effect if <code>darklaf.native</code> is <code>true</code>.
         Defaults to: <code>true</code></property>
+    <property name="jmeter.gui.shell">
+        Layout of the main window. <code>modern</code> shows a vertical tool rail, an explorer with a filter and
+        element badges, editor tabs with a breadcrumb, a run summary and log panel, a status bar and a command palette
+        (<code>Ctrl+K</code>). <code>classic</code> restores the JMeter 5 layout.<br/>
+        Defaults to: <code>modern</code></property>
+    <property name="flatlaf.useNativeLibrary">
+        JVM system property (<code>-Dflatlaf.useNativeLibrary=true</code>) that lets the Soft UI themes use
+        FlatLaf native code, for instance for custom window decorations.<br/>
+        Defaults to: <code>false</code></property>
 </properties>
 </section>
 <section name="&sect-num;.5 Toolbar display" anchor="toolbar_display">
@@ -1881,7 +1901,9 @@ JMETER-SERVER</source>
 </property>
 <property name="jmeter.reportgenerator.exporter.html.property.template_dir">
     Sets the source directory of templated files from which the html pages are generated.<br/>
-    Defaults to: <code>report-template</code>
+    <code>report-template-modern</code> draws the charts with Apache ECharts, with light and dark themes;
+    <code>report-template</code> gives the dashboard of JMeter 5.<br/>
+    Defaults to: <code>report-template-modern</code>
 </property>
 <property name="jmeter.reportgenerator.exporter.html.property.output_dir">
     Sets the destination directory for generated html pages.<br/>

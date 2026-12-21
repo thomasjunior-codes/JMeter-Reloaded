@@ -2,13 +2,14 @@
 # :src:dist:verifyReleaseDependencies fails when a module is added or removed, or when the jars outgrow total-size-limit.
 # Regenerate this file with ./gradlew :src:dist:verifyReleaseDependencies -PupdateExpectedJars
 # The regenerated limit is the current total size plus 5 MiB, rounded up to a whole MiB.
-total-size-limit=84934656
+total-size-limit=290455552
 bsf:bsf
 com.fasterxml.jackson.core:jackson-annotations
 com.fasterxml.jackson.core:jackson-core
 com.fasterxml.jackson.core:jackson-databind
 com.fasterxml.woodstox:woodstox-core
 com.fifesoft:rsyntaxtextarea
+com.formdev:flatlaf
 com.github.ben-manes.caffeine:caffeine
 com.github.weisj:darklaf-compatibility
 com.github.weisj:darklaf-core
@@ -160,6 +161,30 @@ org.neo4j.bolt:neo4j-bolt-connection-netty
 org.neo4j.bolt:neo4j-bolt-connection-pooled
 org.neo4j.bolt:neo4j-bolt-connection-routed
 org.neo4j.driver:neo4j-java-driver
+org.openjfx:javafx-base:linux
+org.openjfx:javafx-base:mac
+org.openjfx:javafx-base:mac-aarch64
+org.openjfx:javafx-base:win
+org.openjfx:javafx-controls:linux
+org.openjfx:javafx-controls:mac
+org.openjfx:javafx-controls:mac-aarch64
+org.openjfx:javafx-controls:win
+org.openjfx:javafx-graphics:linux
+org.openjfx:javafx-graphics:mac
+org.openjfx:javafx-graphics:mac-aarch64
+org.openjfx:javafx-graphics:win
+org.openjfx:javafx-media:linux
+org.openjfx:javafx-media:mac
+org.openjfx:javafx-media:mac-aarch64
+org.openjfx:javafx-media:win
+org.openjfx:javafx-swing:linux
+org.openjfx:javafx-swing:mac
+org.openjfx:javafx-swing:mac-aarch64
+org.openjfx:javafx-swing:win
+org.openjfx:javafx-web:linux
+org.openjfx:javafx-web:mac
+org.openjfx:javafx-web:mac-aarch64
+org.openjfx:javafx-web:win
 org.ow2.asm:asm
 org.reactivestreams:reactive-streams
 org.slf4j:jcl-over-slf4j

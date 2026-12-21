@@ -66,15 +66,22 @@ public class LoggerPanelEnableDisable extends AbstractAction {
     public void doAction(ActionEvent e) {
         if (ActionNames.LOGGER_PANEL_ENABLE_DISABLE.equals(e.getActionCommand())) {
             GuiPackage guiInstance = GuiPackage.getInstance();
-            JSplitPane splitPane = (JSplitPane) guiInstance.getLoggerPanel().getParent();
+            // The modern window keeps the log viewer in its bottom panel, which reacts to the visibility change
+            JSplitPane splitPane = guiInstance.getLoggerPanel().getParent() instanceof JSplitPane sp ? sp : null;
             if (!guiInstance.getLoggerPanel().isVisible()) {
-                splitPane.setDividerSize(UIManager.getInt("SplitPane.dividerSize"));
+                if (splitPane != null) {
+                    splitPane.setDividerSize(UIManager.getInt("SplitPane.dividerSize"));
+                }
                 guiInstance.getLoggerPanel().setVisible(true);
-                splitPane.setDividerLocation(0.8);
+                if (splitPane != null) {
+                    splitPane.setDividerLocation(0.8);
+                }
                 guiInstance.getMenuItemLoggerPanel().getModel().setSelected(true);
             } else {
                 guiInstance.getLoggerPanel().setVisible(false);
-                splitPane.setDividerSize(0);
+                if (splitPane != null) {
+                    splitPane.setDividerSize(0);
+                }
                 guiInstance.getMenuItemLoggerPanel().getModel().setSelected(false);
             }
         }

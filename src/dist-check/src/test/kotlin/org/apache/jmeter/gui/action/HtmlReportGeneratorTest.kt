@@ -39,11 +39,19 @@ class HtmlReportGeneratorTest : JMeterTestCase() {
     @TempDir
     lateinit var workDirectory: File
 
-    /** Copy of bin/user.properties that keeps the report generator's temp files out of the working directory. */
-    private fun userPropertiesPath(): String {
+    /**
+     * Copy of bin/user.properties that keeps the report generator's temp files out of the working directory.
+     * [templateDir] picks a template other than the default, relative to bin.
+     */
+    private fun userPropertiesPath(templateDir: String? = null): String {
         val file = File(workDirectory, "user.properties")
         val tempDir = File(workDirectory, "temp").invariantSeparatorsPath
-        file.writeText(File(combine("user.properties")).readText() + "\njmeter.reportgenerator.temp_dir=$tempDir\n")
+        var extra = "\njmeter.reportgenerator.temp_dir=$tempDir\n"
+        if (templateDir != null) {
+            val dir = File(combine(templateDir)).invariantSeparatorsPath
+            extra += "jmeter.reportgenerator.exporter.html.property.template_dir=$dir\n"
+        }
+        file.writeText(File(combine("user.properties")).readText() + extra)
         return file.absolutePath
     }
 
@@ -173,9 +181,10 @@ class HtmlReportGeneratorTest : JMeterTestCase() {
 
     @Test
     fun `report generation creates correct directory structure for HTML and JS files`() {
+        // the classic template has templates in sub-directories: content/pages/*.html.fmkr
         val htmlReportGenerator = HtmlReportGenerator(
             combine("testfiles", "HTMLReportTestFile.csv"),
-            userPropertiesPath(),
+            userPropertiesPath("report-template"),
             testDirectory.toString()
         )
         htmlReportGenerator.run()
@@ -207,5 +216,22 @@ class HtmlReportGeneratorTest : JMeterTestCase() {
 
         // Verify index.html is at root (this should be correct)
         assertFileExists(testDirectory, "index.html", "index.html should exist at root level")
+    }
+
+    @Test
+    fun `default report template writes the page, its data and its assets`() {
+        val htmlReportGenerator = HtmlReportGenerator(
+            combine("testfiles", "HTMLReportTestFile.csv"),
+            userPropertiesPath(),
+            testDirectory.toString()
+        )
+        htmlReportGenerator.run()
+
+        assertFileExists(testDirectory, "index.html")
+        assertFileExists(testDirectory, "content/js/report-data.js")
+        assertFileExists(testDirectory, "content/js/report.js")
+        assertFileExists(testDirectory, "content/css/report.css")
+        assertFileNotExists(testDirectory, "report-data.js", "report-data.js should NOT be at root level")
+        assertFileNotExists(testDirectory, "content/js/report-data.js.fmkr", "templates should not be copied as is")
     }
 }

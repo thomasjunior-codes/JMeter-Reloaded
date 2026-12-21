@@ -3541,6 +3541,25 @@ By default, a Graphite implementation is provided.
     </properties>
 </component>
 
+<component name="Live Dashboard" index="&sect-num;.3.22">
+<description>
+<p>The Live Dashboard shows the HTML dashboard of the <a href="generating-dashboard.html">report generator</a>
+inside JMeter while a test runs, and updates it every second: overview tiles, statistics and Apdex tables,
+errors, and the charts over time, throughput and response times. Like other listeners it sees the samples of its scope,
+so a Live Dashboard under a Thread Group shows that group only.</p>
+<p>In the modern window layout every enabled Live Dashboard opens in its own editor tab when a test starts.
+The dashboard keeps its data after the test ends; Clear or Clear All empties it.</p>
+<p>The graph titles and the Apdex and percentile settings come from the <code>jmeter.reportgenerator.*</code> properties.</p>
+<note>The dashboard is drawn by an embedded web view from OpenJFX, which the binary release bundles for Windows, Linux
+(x64) and macOS. Without it the listener shows a message instead of the dashboard.</note>
+<note>Like other GUI listeners it uses memory and CPU: run large tests in non-GUI mode and generate the report
+at the end with <code>-e -o</code>.</note>
+</description>
+<properties>
+  <property name="Name" required="No">Descriptive name for this element that is shown in the tree and as the dashboard title.</property>
+</properties>
+</component>
+
 <a href="#">^</a>
 
 </section>

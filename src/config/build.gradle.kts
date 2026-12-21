@@ -66,6 +66,12 @@ tasks.named<Jar>(JavaPlugin.JAR_TASK_NAME) {
                     binary("**/*.png", "**/*.ttf", "**/*.woff", "**/*.woff2", "**/*.eot", "**/*.otf")
                 }
             }
+            into("report-template-modern") {
+                textFrom("$rootDir/bin/report-template-modern") {
+                    text("**/*") // all except binary
+                    binary("**/*.png", "**/*.ttf", "**/*.woff", "**/*.woff2", "**/*.eot", "**/*.otf")
+                }
+            }
         }
     }
 }

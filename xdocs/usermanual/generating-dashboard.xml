@@ -366,7 +366,9 @@ jmeter.save.saveservice.timestamp_format = ms
                             <property name="template_dir" required="No">
                                 Sets the source directory of template files from
                                 which the html pages are generated.
-                                Default: <code>report-template</code>
+                                <code>report-template-modern</code> draws the charts with Apache ECharts, with light and dark themes;
+                                <code>report-template</code> gives the dashboard of JMeter 5.
+                                Default: <code>report-template-modern</code>
                             </property>
                         </properties>
                     </subsection>

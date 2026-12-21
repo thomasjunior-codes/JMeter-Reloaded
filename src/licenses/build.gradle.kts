@@ -72,6 +72,7 @@ val gatherSourceLicenses by tasks.registering(GatherLicenseTask::class) {
     addDependency(":bootstrap:3.3.4", SpdxLicense.MIT)
     addDependency(":bootstrap-social:4.8.0", SpdxLicense.MIT)
     addDependency(":datatables:1.10.9", SpdxLicense.MIT)
+    addDependency(":echarts:6.1.0", SpdxLicense.Apache_2_0)
     addDependency(":datatables-plugins:1.0.1", SpdxLicense.MIT)
     addDependency(":datatables-responsive:1.0.5", SpdxLicense.MIT)
     addDependency(":flot:0.8.3", SpdxLicense.MIT)
@@ -84,6 +85,8 @@ val gatherSourceLicenses by tasks.registering(GatherLicenseTask::class) {
     addDependency(":metisMenu:1.1.3", SpdxLicense.MIT)
     addDependency(":start-bootstrap-admin2:1.0.7", SpdxLicense.Apache_2_0)
     addDependency(":openiconlibrary:", SpdxLicense.CC_BY_SA_3_0)
+    addDependency(":tabler-icons:3.60.0", SpdxLicense.MIT)
+    addDependency(":zrender:6.1.0", SpdxLicense.BSD_3_Clause)
 }
 
 val gatherBinaryLicenses by tasks.registering(GatherLicenseTask::class) {
@@ -121,6 +124,16 @@ val gatherBinaryLicenses by tasks.registering(GatherLicenseTask::class) {
         overrideLicense("org.jodd:$jodd") {
             expectedLicense = SpdxLicense.BSD_2_Clause // SimpleLicense("The BSD 2-Clause License", uri("http://jodd.org/license.html"))
             licenseFiles = "jodd"
+        }
+    }
+
+    // The OpenJFX jars (Live Dashboard listener) carry no license file: licenses/openjfx is the GPLv2 with
+    // the Classpath Exception, the text OpenJFX and the JDK ship. JavaFX is linked, not modified.
+    for (module in listOf("base", "controls", "graphics", "media", "swing", "web")) {
+        overrideLicense("org.openjfx:javafx-$module") {
+            expectedLicense = SimpleLicense("GPLv2+CE", uri("https://openjdk.java.net/legal/gplv2+ce.html"))
+            effectiveLicense = SpdxLicense.GPL_2_0_only with SpdxLicenseException.Classpath_exception_2_0
+            licenseFiles = "openjfx"
         }
     }
 

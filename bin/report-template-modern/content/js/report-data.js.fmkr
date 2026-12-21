@@ -1,0 +1,46 @@
+/*
+   Licensed to the Apache Software Foundation (ASF) under one or more
+   contributor license agreements.  See the NOTICE file distributed with
+   this work for additional information regarding copyright ownership.
+   The ASF licenses this file to You under the Apache License, Version 2.0
+   (the "License"); you may not use this file except in compliance with
+   the License.  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+*/
+// Data of the report, filled in by the JMeter report generator. report.js renders it.
+window.JMETER_REPORT = {
+    title: "${(reportTitle!"Apache JMeter Dashboard")?js_string}",
+    testFile: ${testFile!"null"},
+    beginDate: ${beginDate!"null"},
+    endDate: ${endDate!"null"},
+    timeZoneOffset: ${(timeZoneOffset?c)!0},
+    overallFilter: ${overallFilter!"null"},
+    seriesFilter: ${seriesFilter!"null"},
+    showControllersOnly: ${showControllersOnly?c!"false"},
+    filtersOnlySampleSeries: ${filtersOnlySampleSeries?c!"false"},
+    apdex: ${apdexSummary!"null"},
+    requests: ${requestsSummary!"null"},
+    statistics: ${statisticsSummary!"null"},
+    errors: ${errorsSummary!"null"},
+    topErrors: ${top5ErrorsBySampler!"null"},
+    graphs: {
+<#list graphConfigurations?keys?sort as key>
+<#assign cfg = graphConfigurations[key]>
+<#assign props = cfg.getProperties()>
+        "${key?js_string}": {
+            title: "${(cfg.getTitle()!key)?js_string}",
+            custom: ${key?starts_with("custom_")?c},
+            xAxis: "${(props["set_X_Axis"]!"")?js_string}",
+            yAxis: "${(props["set_Y_Axis"]!"")?js_string}",
+            data: <#if key?starts_with("custom_")>${customsGraphsData[key]!"null"}<#else>${.vars[key]!"null"}</#if>
+        }<#sep>,</#sep>
+</#list>
+    }
+};

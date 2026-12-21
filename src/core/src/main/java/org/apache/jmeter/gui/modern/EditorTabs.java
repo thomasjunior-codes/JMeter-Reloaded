@@ -1,0 +1,429 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to you under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package org.apache.jmeter.gui.modern;
+
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.swing.BorderFactory;
+import javax.swing.Icon;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JScrollPane;
+import javax.swing.JTree;
+import javax.swing.ScrollPaneConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.event.TreeModelEvent;
+import javax.swing.event.TreeModelListener;
+import javax.swing.tree.TreeNode;
+import javax.swing.tree.TreePath;
+
+import org.apache.jmeter.gui.tree.JMeterTreeNode;
+import org.apache.jmeter.util.JMeterUtils;
+
+import com.formdev.flatlaf.util.UIScale;
+
+/**
+ * Tabs above the element editor. Selecting an element opens it in a preview tab (italic) that the next selection
+ * reuses; double-clicking the element or the tab keeps it open. Clicking a tab selects its element again.
+ * <p>
+ * JMeter shows one editor at a time, bound to the tree selection, so tabs are a quick way back to the elements
+ * you work on rather than independent editors.
+ */
+final class EditorTabs extends Surface {
+    private static final long serialVersionUID = 1L;
+    private static final int MAX_TABS = 15;
+    private static final String SEPARATOR = "  ›  "; // $NON-NLS-1$
+
+    private final JTree tree;
+    private final List<Tab> tabs = new ArrayList<>();
+    private final Surface strip = new Surface(new FlowLayout(FlowLayout.LEFT, 0, 0), ModernColors::explorer);
+    private final JLabel breadcrumb = new JLabel();
+    private final JLabel kind = new JLabel();
+    private transient JMeterTreeNode active;
+
+    EditorTabs(JTree tree) {
+        super(new BorderLayout(), ModernColors::explorer);
+        this.tree = tree;
+        JScrollPane stripScroll = new JScrollPane(strip, ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        stripScroll.setBorder(BorderFactory.createEmptyBorder());
+        stripScroll.setWheelScrollingEnabled(false);
+        stripScroll.addMouseWheelListener(e -> {
+            Rectangle view = stripScroll.getViewport().getViewRect();
+            int dx = e.getWheelRotation() * UIScale.scale(60);
+            int max = Math.max(0, strip.getWidth() - view.width);
+            stripScroll.getViewport().setViewPosition(new java.awt.Point(Math.max(0, Math.min(max, view.x + dx)), 0));
+        });
+        Surface.onThemeChange(() -> stripScroll.getViewport().setBackground(ModernColors.explorer()));
+        add(stripScroll, BorderLayout.CENTER);
+
+        Surface crumbs = new Surface(new BorderLayout(), ModernColors::editor).withLines(TOP);
+        crumbs.setBorder(BorderFactory.createEmptyBorder(6, 16, 4, 16));
+        breadcrumb.setFont(breadcrumb.getFont().deriveFont(breadcrumb.getFont().getSize2D() - 0.5f));
+        kind.setFont(breadcrumb.getFont());
+        crumbs.add(breadcrumb, BorderLayout.CENTER);
+        crumbs.add(kind, BorderLayout.EAST);
+        add(crumbs, BorderLayout.SOUTH);
+
+        tree.addTreeSelectionListener(e -> {
+            TreePath path = tree.getSelectionPath();
+            if (path != null && path.getLastPathComponent() instanceof JMeterTreeNode node) {
+                open(node);
+            }
+        });
+        tree.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2 && SwingUtilities.isLeftMouseButton(e)) {
+                    pin(active);
+                }
+            }
+        });
+        tree.getModel().addTreeModelListener(new TreeModelListener() {
+            @Override
+            public void treeNodesChanged(TreeModelEvent e) {
+                refresh();
+            }
+
+            @Override
+            public void treeNodesInserted(TreeModelEvent e) {
+                refresh();
+            }
+
+            @Override
+            public void treeNodesRemoved(TreeModelEvent e) {
+                prune();
+            }
+
+            @Override
+            public void treeStructureChanged(TreeModelEvent e) {
+                prune();
+            }
+        });
+    }
+
+    private void open(JMeterTreeNode node) {
+        active = node;
+        if (find(node) == null) {
+            Tab preview = tabs.stream().filter(t -> t.preview).findFirst().orElse(null);
+            if (preview != null) {
+                preview.node = node;
+            } else {
+                tabs.add(new Tab(node));
+                while (tabs.size() > MAX_TABS) {
+                    Tab oldest = tabs.stream().filter(t -> t.node != active).findFirst().orElse(tabs.get(0));
+                    tabs.remove(oldest);
+                }
+            }
+        }
+        rebuild();
+    }
+
+    /**
+     * Opens the elements that follow a running test, such as live dashboards, in kept tabs, and shows the first.
+     * Called when a test starts.
+     *
+     * @return whether there were any
+     */
+    boolean openRunViews() {
+        List<JMeterTreeNode> views = new ArrayList<>();
+        collectRunViews((JMeterTreeNode) tree.getModel().getRoot(), views);
+        if (views.isEmpty()) {
+            return false;
+        }
+        for (JMeterTreeNode node : views) {
+            Tab tab = find(node);
+            if (tab == null) {
+                tab = new Tab(node);
+                tabs.add(tab);
+            }
+            tab.preview = false;
+        }
+        select(views.get(0));
+        rebuild();
+        return true;
+    }
+
+    private static void collectRunViews(JMeterTreeNode node, List<JMeterTreeNode> views) {
+        if (!node.isEnabled()) {
+            return;
+        }
+        if (node.getTestElement() instanceof OpensOnTestStart) {
+            views.add(node);
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            collectRunViews((JMeterTreeNode) node.getChildAt(i), views);
+        }
+    }
+
+    private void pin(JMeterTreeNode node) {
+        Tab tab = find(node);
+        if (tab != null && tab.preview) {
+            tab.preview = false;
+            tab.repaint();
+        }
+    }
+
+    private Tab find(JMeterTreeNode node) {
+        for (Tab tab : tabs) {
+            if (tab.node == node) {
+                return tab;
+            }
+        }
+        return null;
+    }
+
+    private void select(JMeterTreeNode node) {
+        TreePath path = new TreePath(node.getPath());
+        tree.setSelectionPath(path);
+        tree.scrollPathToVisible(path);
+    }
+
+    private void close(Tab tab) {
+        int index = tabs.indexOf(tab);
+        tabs.remove(tab);
+        if (tab.node == active && !tabs.isEmpty()) {
+            select(tabs.get(Math.min(index, tabs.size() - 1)).node);
+        }
+        rebuild();
+    }
+
+    private void prune() {
+        Object root = tree.getModel().getRoot();
+        tabs.removeIf(t -> t.node.getRoot() != root);
+        if (active != null && active.getRoot() != root) {
+            active = null;
+        }
+        rebuild();
+    }
+
+    private void rebuild() {
+        strip.removeAll();
+        for (Tab tab : tabs) {
+            strip.add(tab);
+        }
+        strip.revalidate();
+        refresh();
+        Tab current = find(active);
+        if (current != null) {
+            SwingUtilities.invokeLater(() -> strip.scrollRectToVisible(current.getBounds()));
+        }
+    }
+
+    private void refresh() {
+        strip.repaint();
+        if (active == null) {
+            breadcrumb.setText(" ");
+            kind.setText("");
+            return;
+        }
+        StringBuilder text = new StringBuilder("<html>"); // $NON-NLS-1$
+        TreeNode[] path = active.getPath();
+        String muted = hex(ModernColors.muted());
+        for (int i = 1; i < path.length; i++) {
+            String name = escape(((JMeterTreeNode) path[i]).getName());
+            if (i < path.length - 1) {
+                text.append("<span style='color:").append(muted).append("'>").append(name) // $NON-NLS-1$ // $NON-NLS-2$
+                        .append(SEPARATOR).append("</span>"); // $NON-NLS-1$
+            } else {
+                text.append("<b>").append(name).append("</b>"); // $NON-NLS-1$ // $NON-NLS-2$
+            }
+        }
+        breadcrumb.setText(text.toString());
+        String label;
+        try {
+            label = active.getStaticLabel();
+        } catch (RuntimeException e) {
+            label = "";
+        }
+        kind.setText(label);
+        kind.setForeground(ModernColors.muted());
+        kind.setIcon(ElementKind.iconFor(active.getTestElement(), 14));
+        kind.setIconTextGap(UIScale.scale(6));
+        if (!active.isEnabled()) {
+            kind.setText(label + "  ·  " + JMeterUtils.getResString("modern_disabled")); // $NON-NLS-1$ // $NON-NLS-2$
+        }
+    }
+
+    private static String hex(java.awt.Color c) {
+        return String.format(java.util.Locale.ROOT, "#%02x%02x%02x", c.getRed(), c.getGreen(), c.getBlue()); // $NON-NLS-1$
+    }
+
+    private static String escape(String s) {
+        if (s == null) {
+            return "";
+        }
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); // $NON-NLS-1$ // $NON-NLS-2$
+    }
+
+    /** One tab: element icon, name and a close button shown on hover and on the active tab. */
+    private final class Tab extends JComponent {
+        private static final long serialVersionUID = 1L;
+        private static final int MAX_TEXT = 180;
+
+        private transient JMeterTreeNode node;
+        private boolean preview = true;
+        private boolean hover;
+        private boolean hoverClose;
+        private final transient TablerIcon closeIcon = TablerIcon.of("x", 14).withColor(ModernColors::muted); // $NON-NLS-1$
+
+        Tab(JMeterTreeNode node) {
+            this.node = node;
+            setToolTipText(""); // enables getToolTipText(MouseEvent)
+            MouseAdapter mouse = new MouseAdapter() {
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    hover = true;
+                    repaint();
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    hover = false;
+                    hoverClose = false;
+                    repaint();
+                }
+
+                @Override
+                public void mouseMoved(MouseEvent e) {
+                    boolean onClose = closeBounds().contains(e.getPoint());
+                    if (onClose != hoverClose) {
+                        hoverClose = onClose;
+                        repaint();
+                    }
+                }
+
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    if (SwingUtilities.isMiddleMouseButton(e)
+                            || (SwingUtilities.isLeftMouseButton(e) && closeBounds().contains(e.getPoint()))) {
+                        close(Tab.this);
+                    } else if (SwingUtilities.isLeftMouseButton(e)) {
+                        if (e.getClickCount() == 2) {
+                            pin(Tab.this.node);
+                        }
+                        select(Tab.this.node);
+                    }
+                }
+            };
+            addMouseListener(mouse);
+            addMouseMotionListener(mouse);
+        }
+
+        @Override
+        public String getToolTipText(MouseEvent event) {
+            return node.getName();
+        }
+
+        private Font tabFont() {
+            Font f = EditorTabs.this.getFont();
+            if (f == null) {
+                f = new JLabel().getFont();
+            }
+            return preview ? f.deriveFont(Font.ITALIC) : f;
+        }
+
+        private String text(FontMetrics fm) {
+            String name = node.getName() == null || node.getName().isBlank() ? " " : node.getName(); // $NON-NLS-1$
+            int max = UIScale.scale(MAX_TEXT);
+            if (fm.stringWidth(name) <= max) {
+                return name;
+            }
+            String dots = "…"; // $NON-NLS-1$
+            int end = name.length();
+            while (end > 1 && fm.stringWidth(name.substring(0, end) + dots) > max) {
+                end--;
+            }
+            return name.substring(0, end) + dots;
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            FontMetrics fm = getFontMetrics(tabFont());
+            int w = UIScale.scale(12) + UIScale.scale(16) + UIScale.scale(8) + fm.stringWidth(text(fm))
+                    + UIScale.scale(10) + closeIcon.getIconWidth() + UIScale.scale(10);
+            return new Dimension(w, UIScale.scale(36));
+        }
+
+        private Rectangle closeBounds() {
+            int s = closeIcon.getIconWidth();
+            return new Rectangle(getWidth() - UIScale.scale(10) - s, (getHeight() - s) / 2, s, s);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            try {
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                boolean isActive = node == active;
+                int w = getWidth();
+                int h = getHeight();
+                if (isActive) {
+                    g2.setColor(ModernColors.editor());
+                    g2.fillRect(0, 0, w, h);
+                    g2.setColor(ModernColors.accent());
+                    g2.fillRect(0, h - UIScale.scale(2), w, UIScale.scale(2));
+                } else if (hover) {
+                    g2.setColor(ModernColors.hover());
+                    g2.fillRect(0, 0, w, h);
+                }
+                g2.setColor(ModernColors.separator());
+                g2.fillRect(w - 1, UIScale.scale(8), 1, h - UIScale.scale(16));
+
+                Icon icon = ElementKind.iconFor(node.getTestElement(), 16);
+                if (!node.isEnabled() && icon instanceof TablerIcon tabler) {
+                    icon = tabler.disabled();
+                }
+                int x = UIScale.scale(12);
+                icon.paintIcon(this, g2, x, (h - icon.getIconHeight()) / 2);
+                x += icon.getIconWidth() + UIScale.scale(8);
+
+                g2.setFont(tabFont());
+                FontMetrics fm = g2.getFontMetrics();
+                g2.setColor(isActive ? ModernColors.foreground() : ModernColors.muted());
+                g2.drawString(text(fm), x, (h - fm.getHeight()) / 2 + fm.getAscent());
+
+                if (isActive || hover) {
+                    Rectangle cb = closeBounds();
+                    if (hoverClose) {
+                        g2.setColor(ModernColors.hover());
+                        int pad = UIScale.scale(3);
+                        g2.fillRoundRect(cb.x - pad, cb.y - pad, cb.width + 2 * pad, cb.height + 2 * pad,
+                                UIScale.scale(6), UIScale.scale(6));
+                    }
+                    closeIcon.paintIcon(this, g2, cb.x, cb.y);
+                }
+            } finally {
+                g2.dispose();
+            }
+        }
+    }
+}

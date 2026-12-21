@@ -92,6 +92,23 @@ Summary
     <li><issue>6357</issue><pr>6358</pr> Ensure writable directories when copying template files while report generation.</li>
     <li><pr>6509</pr><pr>6675</pr> Synchronize recent file menu across multiple JVMs. Contributed by Corneliu C (github.com/KingRabbid)</li>
     <li><pr>6596</pr>Fallback to English locale when loading test plans that use string values for enum properties, so old sample plans load correctly even with non-English locales.</li>
+    <li>Add the Soft UI look and feels, built on FlatLaf: Soft Light (the new default), Soft Dark and Soft High Contrast,
+    with raised buttons and cards, pressed-in fields and an accent color picked in Options &gt; Look and Feel &gt; Accent color
+    or with <code>jmeter.laf.accent</code>. The classic look and feels are listed again with <code>jmeter.laf.classic_themes=true</code>.</li>
+    <li>New main window layout: a title bar with menus, search and Run/Stop buttons, a vertical tool rail with Tabler icons,
+    a Postman-style explorer (element icons, HTTP method badges, filter, hover actions), editor tabs with a breadcrumb,
+    a live run summary with throughput and response time charts, a status bar and a <code>Ctrl+K</code> command palette.
+    Set <code>jmeter.gui.shell=classic</code> for the previous layout.</li>
+    <li>New HTML dashboard drawn with Apache ECharts (bundled, works offline): overview tiles, sortable statistics and Apdex tables,
+    light and dark themes, a transaction filter applied to every chart, zoom, synchronized crosshairs, a table view and PNG
+    download for every chart, and print to PDF. It is the new default; set
+    <code>jmeter.reportgenerator.exporter.html.property.template_dir=report-template</code> for the previous dashboard.
+    The <code>jmeter.reportgenerator.*</code> properties, custom graphs and <code>jmeter -g ... -o ...</code> work as before.</li>
+    <li>New <complink name="Live Dashboard"/> listener: the HTML dashboard inside JMeter, updated every second while a test runs,
+    and opened in its own tab when the test starts. It bundles OpenJFX (GPLv2 with the Classpath Exception) for the web view;
+    build with <code>-PjavafxPlatforms=win</code> (or <code>linux</code>, <code>mac</code>, <code>mac-aarch64</code>) to ship fewer platforms.</li>
+    <li>Right-click and window menus are larger, with icons for actions and element types. The explorer filter suggests
+    matching elements as you type. New application icon.</li>
   </ul>
 
   <h3>HTTP Samplers and Test Script Recorder</h3>

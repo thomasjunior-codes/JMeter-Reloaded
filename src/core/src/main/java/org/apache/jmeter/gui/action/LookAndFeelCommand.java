@@ -33,10 +33,12 @@ import javax.swing.JOptionPane;
 import javax.swing.UIManager;
 
 import org.apache.jmeter.gui.GuiPackage;
+import org.apache.jmeter.gui.laf.soft.SoftThemes;
 import org.apache.jmeter.gui.util.JMeterMenuBar;
 import org.apache.jmeter.util.JMeterUtils;
 import org.apache.jorphan.gui.JFactory;
 
+import com.formdev.flatlaf.FlatLaf;
 import com.github.weisj.darklaf.LafManager;
 import com.github.weisj.darklaf.theme.DarculaTheme;
 import com.github.weisj.darklaf.theme.Theme;
@@ -107,9 +109,13 @@ public class LookAndFeelCommand extends AbstractAction {
             System.setProperty("darklaf.treeRowPopup", "false");
         }
         UIManager.installLookAndFeel(JMeterMenuBar.DARCULA_LAF, JMeterMenuBar.DARCULA_LAF_CLASS);
+        SoftThemes.install();
 
         List<MenuItem> items = new ArrayList<>();
         for (UIManager.LookAndFeelInfo laf : JMeterMenuBar.getAllLAFs()) {
+            if (SoftThemes.isSoftLaf(laf.getClassName())) {
+                continue; // added first, in their own order, below
+            }
             if (!laf.getClassName().equals(JMeterMenuBar.DARCULA_LAF_CLASS)) {
                 items.add(MenuItem.of(laf.getName(), laf.getClassName()));
             } else {
@@ -119,13 +125,31 @@ public class LookAndFeelCommand extends AbstractAction {
             }
         }
         items.sort(Comparator.comparing(MenuItem::getTitle));
+        for (UIManager.LookAndFeelInfo laf : SoftThemes.getLookAndFeels()) {
+            MenuItem item = MenuItem.of(laf.getName(), laf.getClassName());
+            LookAndFeelCommand.items.put(item.command, item);
+        }
         for (MenuItem item : items) {
             LookAndFeelCommand.items.put(item.command, item);
         }
     }
 
+    /**
+     * Returns the look and feels to list in the menu: the Soft UI themes, plus the classic ones when
+     * {@code jmeter.laf.classic_themes=true}.
+     * @return menu items
+     */
     public static Collection<MenuItem> getMenuItems() {
-        return Collections.unmodifiableCollection(items.values());
+        if (SoftThemes.showClassicThemes()) {
+            return Collections.unmodifiableCollection(items.values());
+        }
+        List<MenuItem> result = new ArrayList<>();
+        for (MenuItem item : items.values()) {
+            if (SoftThemes.isSoftLaf(item.lafClassName)) {
+                result.add(item);
+            }
+        }
+        return Collections.unmodifiableList(result);
     }
 
     /**
@@ -160,7 +184,7 @@ public class LookAndFeelCommand extends AbstractAction {
         if (laf != null) {
             return checkLafName(laf);
         }
-        laf = JMeterUtils.getPropDefault(JMETER_LAF, JMeterMenuBar.DARCULA_LAF_CLASS);
+        laf = JMeterUtils.getPropDefault(JMETER_LAF, SoftThemes.DEFAULT_LAF_CLASS);
         if (laf != null) {
             return checkLafName(laf);
         }
@@ -173,7 +197,7 @@ public class LookAndFeelCommand extends AbstractAction {
      */
     public static String getPreferredLafCommand() {
         String laf = PREFS.get(USER_PREFS_KEY, null);
-        if (laf != null) {
+        if (laf != null && isSelectable(laf)) {
             return laf;
         }
 
@@ -184,6 +208,15 @@ public class LookAndFeelCommand extends AbstractAction {
         }
 
         return MenuItem.of("default", jMeterLaf).command; // $NON-NLS-1$
+    }
+
+    /**
+     * A look and feel saved in the user preferences is used only while it is still offered in the menu,
+     * so hiding the classic themes moves users of a classic theme to the Soft UI default.
+     */
+    private static boolean isSelectable(String command) {
+        MenuItem item = items.get(command);
+        return item != null && (SoftThemes.isSoftLaf(item.lafClassName) || SoftThemes.showClassicThemes());
     }
 
     // Check if LAF is a built-in one
@@ -206,7 +239,10 @@ public class LookAndFeelCommand extends AbstractAction {
     }
 
     public static boolean isDark() {
-        return isDarklafTheme() && Theme.isDark(LafManager.getTheme());
+        if (isDarklafTheme()) {
+            return Theme.isDark(LafManager.getTheme());
+        }
+        return FlatLaf.isLafDark();
     }
 
     public static void activateLookAndFeel(String command) {
@@ -226,7 +262,12 @@ public class LookAndFeelCommand extends AbstractAction {
     @Override
     public void doAction(ActionEvent ev) {
         try {
+            boolean wasSoftLaf = SoftThemes.isSoftLafActive();
             activateLookAndFeel(ev.getActionCommand());
+            if (wasSoftLaf && SoftThemes.isSoftLafActive()) {
+                // Switching between Soft UI themes repaints everything in place, no restart needed
+                return;
+            }
             int chosenOption = JOptionPane.showConfirmDialog(GuiPackage.getInstance().getMainFrame(), JMeterUtils
                     .getResString("laf_quit_after_change"), // $NON-NLS-1$
                     JMeterUtils.getResString("exit"), // $NON-NLS-1$

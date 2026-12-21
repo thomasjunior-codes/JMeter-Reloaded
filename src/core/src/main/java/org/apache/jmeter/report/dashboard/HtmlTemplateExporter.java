@@ -79,7 +79,9 @@ public class HtmlTemplateExporter extends AbstractDataExporter {
 
     // Template directory
     private static final String TEMPLATE_DIR = "template_dir";
-    private static final String TEMPLATE_DIR_NAME_DEFAULT = "report-template";
+    private static final String TEMPLATE_DIR_NAME_DEFAULT = "report-template-modern";
+    // Template of JMeter 5 (Bootstrap and Flot), used when the default one is missing
+    private static final String TEMPLATE_DIR_NAME_CLASSIC = "report-template";
 
     // Output directory
     static final String OUTPUT_DIR = "output_dir";
@@ -290,10 +292,14 @@ public class HtmlTemplateExporter extends AbstractDataExporter {
                 configuration.getExportConfigurations().get(getName());
 
         // Get template directory property value
+        File defaultTemplateDirectory = new File(JMeterUtils.getJMeterBinDir(), TEMPLATE_DIR_NAME_DEFAULT);
+        if (!defaultTemplateDirectory.isDirectory()) {
+            defaultTemplateDirectory = new File(JMeterUtils.getJMeterBinDir(), TEMPLATE_DIR_NAME_CLASSIC);
+        }
         File templateDirectory = getPropertyFromConfig(
                 exportCfg,
                 TEMPLATE_DIR,
-                new File(JMeterUtils.getJMeterBinDir(), TEMPLATE_DIR_NAME_DEFAULT),
+                defaultTemplateDirectory,
                 File.class);
         if (!templateDirectory.isDirectory()) {
             String message = String.format(

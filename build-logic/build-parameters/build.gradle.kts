@@ -33,6 +33,10 @@ buildParameters {
         defaultValue.set(false)
         description.set("Build and include classes that depend on JavaFX. Disabled by default since JavaFX is not included in the default Java distributions")
     }
+    string("javafxPlatforms") {
+        defaultValue.set("win,linux,mac,mac-aarch64")
+        description.set("Comma-separated OpenJFX platforms (win, linux, linux-aarch64, mac, mac-aarch64) bundled for the live dashboard. Each platform adds about 50 MB to the binary distribution")
+    }
     bool("coverage") {
         defaultValue.set(false)
         description.set("Collect test coverage")

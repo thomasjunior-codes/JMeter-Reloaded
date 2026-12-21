@@ -23,6 +23,7 @@ import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.EventQueue;
+import java.awt.Image;
 import java.awt.Insets;
 import java.awt.Toolkit;
 import java.awt.datatransfer.DataFlavor;
@@ -44,6 +45,7 @@ import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -85,6 +87,7 @@ import org.apache.jmeter.gui.action.LoadDraggedFile;
 import org.apache.jmeter.gui.action.LookAndFeelCommand;
 import org.apache.jmeter.gui.logging.GuiLogEventListener;
 import org.apache.jmeter.gui.logging.LogEventObject;
+import org.apache.jmeter.gui.modern.ModernShell;
 import org.apache.jmeter.gui.tree.JMeterCellRenderer;
 import org.apache.jmeter.gui.tree.JMeterTreeListener;
 import org.apache.jmeter.gui.tree.JMeterTreeNode;
@@ -518,6 +521,53 @@ public class MainFrame extends JFrame implements TestStateListener, Remoteable, 
     private void init() { // WARNING: called from ctor so must not be overridden (i.e. must be private or final)
         menuBar = new JMeterMenuBar();
         setJMenuBar(menuBar);
+        if (ModernShell.isEnabled()) {
+            initModernLayout();
+        } else {
+            initClassicLayout();
+        }
+
+        tree.setSelectionRow(1);
+        addWindowListener(new WindowHappenings());
+        // Building is complete, register as listener
+        GuiPackage.getInstance().registerAsListener();
+        setTitle(DEFAULT_TITLE);
+        setIconImages(appIcons());
+        setWindowTitle(); // define AWT WM_CLASS string
+        refreshErrorsTimer.start();
+    }
+
+    /** The application icon in every size the window system may ask for. */
+    private static List<Image> appIcons() {
+        List<Image> icons = new ArrayList<>();
+        for (int size : new int[] {16, 24, 32, 48, 64, 128, 256}) {
+            ImageIcon icon = JMeterUtils.getImage("jmeter-reloaded-" + size + ".png"); // $NON-NLS-1$ // $NON-NLS-2$
+            if (icon != null) {
+                icons.add(icon.getImage());
+            }
+        }
+        if (icons.isEmpty()) {
+            icons.add(JMeterUtils.getImage("icon-apache.png").getImage()); // $NON-NLS-1$
+        }
+        return icons;
+    }
+
+    /**
+     * Lays the window out with {@link ModernShell}: tool rail, explorer, editor tabs, run panel and status bar.
+     */
+    private void initModernLayout() {
+        toolbar = JMeterToolBar.createToolbar(true);
+        GuiPackage.getInstance().setMainToolbar(toolbar);
+        mainPanel = createMainPanel();
+        logPanel = createLoggerPanel();
+        errorsAndFatalsCounterLogTarget = new ErrorsAndFatalsCounterLogTarget();
+        GuiPackage.getInstance().getLogEventBus().registerEventListener(logPanel);
+        GuiPackage.getInstance().getLogEventBus().registerEventListener(errorsAndFatalsCounterLogTarget);
+        getContentPane().add(ModernShell.install(new ModernShell.Parts(this, menuBar, toolbar, tree, mainPanel,
+                logPanel, testTimeDuration, warnIndicator, activeAndTotalThreads, runningIndicator)));
+    }
+
+    private void initClassicLayout() {
         JPanel all = new JPanel(new BorderLayout());
         all.add(createToolBar(), BorderLayout.NORTH);
 
@@ -554,15 +604,6 @@ public class MainFrame extends JFrame implements TestStateListener, Remoteable, 
         all.add(treeAndMain, BorderLayout.CENTER);
 
         getContentPane().add(all);
-
-        tree.setSelectionRow(1);
-        addWindowListener(new WindowHappenings());
-        // Building is complete, register as listener
-        GuiPackage.getInstance().registerAsListener();
-        setTitle(DEFAULT_TITLE);
-        setIconImage(JMeterUtils.getImage("icon-apache.png").getImage());// $NON-NLS-1$
-        setWindowTitle(); // define AWT WM_CLASS string
-        refreshErrorsTimer.start();
     }
 
     /**

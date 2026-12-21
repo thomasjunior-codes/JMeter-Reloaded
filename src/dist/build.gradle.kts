@@ -40,6 +40,7 @@ var jars = arrayOf(
     // ":src:examples",
     ":src:functions",
     ":src:jorphan",
+    ":src:live-dashboard",
     ":src:protocol:bolt",
     ":src:protocol:ftp",
     ":src:protocol:http",
@@ -660,8 +661,8 @@ val runGui by tasks.registering(JavaExec::class) {
     val props = System.getProperties()
     @Suppress("UNCHECKED_CAST")
     for (e in props.propertyNames() as `java.util`.Enumeration<String>) {
-        // Pass -Djmeter.* and -Ddarklaf.* properties to the JMeter process
-        if (e.startsWith("jmeter.") || e.startsWith("darklaf.")) {
+        // Pass -Djmeter.*, -Ddarklaf.* and -Dflatlaf.* properties to the JMeter process
+        if (e.startsWith("jmeter.") || e.startsWith("darklaf.") || e.startsWith("flatlaf.")) {
             passProperty(e)
         }
         if (e == "darklaf.native") {

@@ -77,6 +77,7 @@ include(
     "src:generator",
     "src:jorphan",
     "src:licenses",
+    "src:live-dashboard",
     "src:protocol:bolt",
     "src:protocol:ftp",
     "src:protocol:http",

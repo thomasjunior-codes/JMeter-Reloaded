@@ -49,6 +49,9 @@ import org.apache.jmeter.gui.action.KeyStrokes;
 import org.apache.jmeter.gui.action.LoadRecentProject;
 import org.apache.jmeter.gui.action.LogLevelCommand;
 import org.apache.jmeter.gui.action.LookAndFeelCommand;
+import org.apache.jmeter.gui.action.SoftAccentCommand;
+import org.apache.jmeter.gui.laf.soft.SoftAccent;
+import org.apache.jmeter.gui.laf.soft.SoftThemes;
 import org.apache.jmeter.gui.plugin.MenuCreator;
 import org.apache.jmeter.gui.plugin.MenuCreator.MENU_LOCATION;
 import org.apache.jmeter.util.JMeterUtils;
@@ -331,7 +334,26 @@ public class JMeterMenuBar extends JMenuBar implements LocaleChangeListener {
             lafGroup.add(menuItem);
             lafMenu.add(menuItem);
         }
+        lafMenu.addSeparator();
+        lafMenu.add(createAccentMenu());
         return lafMenu;
+    }
+
+    private static JMenu createAccentMenu() {
+        JMenu accentMenu = makeMenuRes("laf_accent", 'A'); // $NON-NLS-1$
+        ButtonGroup accentGroup = new ButtonGroup();
+        SoftAccent currentAccent = SoftThemes.getAccent();
+        for (SoftAccent accent : SoftAccent.values()) {
+            JRadioButtonMenuItem menuItem = new JRadioButtonMenuItem(
+                    JMeterUtils.getResString(accent.getResourceKey()));
+            menuItem.setName(accent.getResourceKey());
+            menuItem.addActionListener(ActionRouter.getInstance());
+            menuItem.setActionCommand(SoftAccentCommand.getCommand(accent));
+            menuItem.setSelected(accent == currentAccent);
+            accentGroup.add(menuItem);
+            accentMenu.add(menuItem);
+        }
+        return accentMenu;
     }
 
     private static class LangMenuHelper{

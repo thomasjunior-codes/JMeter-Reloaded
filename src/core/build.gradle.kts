@@ -93,6 +93,12 @@ dependencies {
     implementation("com.fasterxml.jackson.core:jackson-core")
     implementation("com.fasterxml.jackson.core:jackson-databind")
     implementation("com.github.ben-manes.caffeine:caffeine")
+    implementation("com.formdev:flatlaf") {
+        because("Soft UI look and feel themes (Soft Light, Soft Dark, High contrast)")
+    }
+    implementation("com.github.weisj:jsvg") {
+        because("Renders the Tabler SVG icons of the modern window")
+    }
     implementation("com.github.weisj:darklaf-core")
     implementation("com.github.weisj:darklaf-theme")
     implementation("com.github.weisj:darklaf-property-loader")

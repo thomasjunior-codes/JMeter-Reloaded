@@ -66,6 +66,10 @@ public class JSyntaxTextArea extends RSyntaxTextArea {
     private static Theme cachedDefaultTheme;
     /** Configured font {@link #cachedDefaultTheme} was loaded with, or {@code null} for the platform default. */
     private static Font cachedDefaultThemeFont;
+    /** Dark theme used with dark look and feels other than Darklaf (e.g. Soft Dark), loaded like the default one. */
+    private static Theme cachedDarkTheme;
+    /** Configured font {@link #cachedDarkTheme} was loaded with, or {@code null} for the platform default. */
+    private static Font cachedDarkThemeFont;
 
     private final Properties languageProperties = JMeterUtils.loadProperties("org/apache/jmeter/gui/util/textarea.properties"); //$NON-NLS-1$
 
@@ -230,6 +234,19 @@ public class JSyntaxTextArea extends RSyntaxTextArea {
     }
 
     /**
+     * Dark theme for the given configured font, cached like {@link #defaultTheme(Font)}.
+     * @param configuredFont font published to {@link UIManager}, or {@code null} for the platform default
+     * @return the dark theme loaded with that font as its base font, or the default theme if it can't be loaded
+     */
+    private static Theme darkTheme(Font configuredFont) {
+        if (cachedDarkTheme == null || !Objects.equals(cachedDarkThemeFont, configuredFont)) {
+            cachedDarkTheme = loadTheme(Theme.class, "themes/dark.xml");
+            cachedDarkThemeFont = configuredFont;
+        }
+        return cachedDarkTheme != null ? cachedDarkTheme : defaultTheme(configuredFont);
+    }
+
+    /**
      * Apply XML Theme to syntax text area
      * @param jSyntaxTextArea
      */
@@ -247,8 +264,9 @@ public class JSyntaxTextArea extends RSyntaxTextArea {
         UIManager.put(FontUtil.DEFAULT_FONT_KEY, configuredFont);
         jSyntaxTextArea.unscaledFont = configuredFont != null ? configuredFont : RSyntaxTextArea.getDefaultFont();
         final boolean isDarklafTheme = LookAndFeelCommand.isDarklafTheme();
+        final boolean isDark = !isDarklafTheme && LookAndFeelCommand.isDark();
         applyTheme(jSyntaxTextArea, isDarklafTheme ? DarklafRSyntaxTheme::new
-                : textArea -> defaultTheme(configuredFont));
+                : textArea -> isDark ? darkTheme(configuredFont) : defaultTheme(configuredFont));
         if (!isDarklafTheme) {
             // Darklaf themes provide a custom background color for editors, so we don't overwrite it.
             Color color = UIManager.getColor("TextArea.background");

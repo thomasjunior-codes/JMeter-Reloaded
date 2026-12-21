@@ -33,6 +33,8 @@ import org.apache.jmeter.engine.TreeCloner;
 import org.apache.jmeter.engine.TreeClonerNoTimer;
 import org.apache.jmeter.gui.GuiPackage;
 import org.apache.jmeter.gui.action.validation.TreeClonerForValidation;
+import org.apache.jmeter.gui.modern.LiveRunStatsCollector;
+import org.apache.jmeter.gui.modern.ModernShell;
 import org.apache.jmeter.gui.tree.JMeterTreeListener;
 import org.apache.jmeter.gui.tree.JMeterTreeNode;
 import org.apache.jmeter.testelement.TestElement;
@@ -187,6 +189,10 @@ public class Start extends AbstractAction {
             keepOnlySelectedThreadGroupsInHashTree(treeToUse, threadGroupsToRun);
         }
         treeToUse.add(treeToUse.getArray()[0], gui.getMainFrame());
+        if (ModernShell.isEnabled()) {
+            // feeds the live run summary of the modern window
+            treeToUse.add(treeToUse.getArray()[0], new LiveRunStatsCollector());
+        }
         if (log.isDebugEnabled()) {
             log.debug("test plan before cloning is running version: {}",
                     ((TestPlan) treeToUse.getArray()[0]).isRunningVersion());
