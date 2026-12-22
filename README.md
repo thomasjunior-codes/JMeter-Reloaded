@@ -14,11 +14,16 @@ By The Apache Software Foundation
 
 ## JMeter Reloaded
 
-<p>made by&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="src/core/src/main/resources/org/apache/jmeter/images/sudumann-light.svg"><img alt="SUDUMANN" src="src/core/src/main/resources/org/apache/jmeter/images/sudumann.svg" height="18"></picture></p>
+<p align="center"><img src=".github/screenshots/logo.png" alt="JMeter Reloaded, made by SUDUMANN" width="520"></p>
 
 > **JMeter Reloaded** is a fork of Apache JMeter with a modern interface, a new HTML dashboard and built-in extras,
 > made by **SUDUMANN**. It is not an official Apache Software Foundation release. Test plans (`.jmx`), properties, plugins and the
 > command line work as in Apache JMeter 6.0, and the fork follows upstream closely.
+
+<p align="center">
+  <img src=".github/screenshots/live-dashboard-dark.png" alt="JMeter Reloaded running a test, with the Live Dashboard open">
+  <br><sub>A test running in the Soft Dark theme: the explorer with method badges on the left, the Live Dashboard on the right.</sub>
+</p>
 
 ### What's new
 
@@ -31,6 +36,13 @@ By The Apache Software Foundation
 - Themed dialogs and title bars, Tabler icons, and a new logo and splash screen.
 - The splash screen, the About dialog, the HTML report and the Live Dashboard carry a small "made by SUDUMANN" line.
 
+<table>
+  <tr>
+    <td width="50%" align="center"><img src=".github/screenshots/main-dark.png" alt="Soft Dark theme"><br><sub>Soft Dark (the default)</sub></td>
+    <td width="50%" align="center"><img src=".github/screenshots/main-light.png" alt="Soft Light theme"><br><sub>Soft Light</sub></td>
+  </tr>
+</table>
+
 #### Modern main window
 
 - A title bar with the menus, a search box and Run / Stop buttons.
@@ -41,6 +53,13 @@ By The Apache Software Foundation
 - A status bar.
 - Larger menus, with icons for actions and element types.
 - Set `jmeter.gui.shell=classic` to get the JMeter 5 layout back.
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src=".github/screenshots/command-palette.png" alt="Command palette"><br><sub>The command palette: <code>Ctrl+K</code> finds elements and actions</sub></td>
+    <td width="50%" align="center"><img src=".github/screenshots/run-summary.png" alt="Run summary panel"><br><sub>The run panel: live throughput and response times while a test runs</sub></td>
+  </tr>
+</table>
 
 #### Explorer in VS Code style
 
@@ -57,6 +76,11 @@ By The Apache Software Foundation
   - A right click shows the element's menu without opening it.
   - **Edit comment...** edits an element's comment.
   - **Duplicate** on the test plan saves a copy of the plan.
+
+<p align="center">
+  <img src=".github/screenshots/explorer-menu.png" alt="Explorer right-click menu">
+  <br><sub>Right-click shows the element menu, with icons and shortcuts, without opening the element.</sub>
+</p>
 
 #### Cleaner editors
 
@@ -82,6 +106,17 @@ Shutdown still end a paused test.
   custom graphs keep working.
 - Set `jmeter.reportgenerator.exporter.html.property.template_dir=report-template` to get the JMeter 5 dashboard.
 
+<table>
+  <tr>
+    <td width="50%" align="center"><img src=".github/screenshots/report-overview-light.png" alt="HTML report overview, light"><br><sub>Overview, light theme</sub></td>
+    <td width="50%" align="center"><img src=".github/screenshots/report-overview-dark.png" alt="HTML report overview, dark"><br><sub>Overview, dark theme</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src=".github/screenshots/report-response-times.png" alt="Response time charts"><br><sub>Response time percentiles and distribution per transaction</sub></td>
+    <td width="50%" align="center"><img src=".github/screenshots/report-errors.png" alt="Errors page"><br><sub>Errors by type, by response code and by sampler</sub></td>
+  </tr>
+</table>
+
 #### Live Dashboard
 
 - A new **Live Dashboard** listener shows the HTML dashboard inside JMeter while a test runs, updated every second.
@@ -89,6 +124,11 @@ Shutdown still end a paused test.
 - It follows the colors of the current theme.
 - It uses a bundled OpenJFX web view. Build with `-PjavafxPlatforms=win` (or `linux`, `mac`, `mac-aarch64`) to ship
   fewer platforms.
+
+<p align="center">
+  <img src=".github/screenshots/live-dashboard-light.png" alt="Live Dashboard in the Soft Light theme">
+  <br><sub>The Live Dashboard follows the theme: here in Soft Light, 45 seconds into a test.</sub>
+</p>
 
 #### AI assistant
 
@@ -123,6 +163,11 @@ Notes:
 - The open plan is sent with your messages only while **Share the open plan** is ticked.
 - Subscription logins (claude.ai, ChatGPT) can't be used by other applications, so the assistant needs an API key
   or a local model.
+
+<p align="center">
+  <img src=".github/screenshots/ai-assistant.png" alt="AI assistant panel">
+  <br><sub>The AI assistant docked beside the editor, with example requests to start from.</sub>
+</p>
 
 #### Bundled plugins
 

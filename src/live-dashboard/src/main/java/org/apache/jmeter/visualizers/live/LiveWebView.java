@@ -103,8 +103,10 @@ final class LiveWebView {
         }
         try {
             if (pendingTheme != null) {
-                engine.executeScript("window.JMeterDashboard && JMeterDashboard.setTheme('" + pendingTheme + "')"); // $NON-NLS-1$ // $NON-NLS-2$
+                // cleared first: a theme that fails must not hold back the data
+                String theme = pendingTheme;
                 pendingTheme = null;
+                engine.executeScript("window.JMeterDashboard && JMeterDashboard.setTheme(" + theme + ")"); // $NON-NLS-1$ // $NON-NLS-2$
             }
             if (pendingData != null) {
                 String data = pendingData;
