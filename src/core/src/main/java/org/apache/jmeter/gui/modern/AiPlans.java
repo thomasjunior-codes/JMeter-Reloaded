@@ -38,8 +38,8 @@ final class AiPlans {
     private static final Pattern TESTNAME = Pattern.compile("<(?!elementProp\\b)[A-Za-z][\\w.]*\\s[^>]*?testname=\"([^\"]*)\""); // $NON-NLS-1$
 
     static final String SYSTEM_PROMPT = String.join("\n", // $NON-NLS-1$
-            "You are the test design assistant inside JMeter Reloaded, a modern build of Apache JMeter 6. You help the user design,", // $NON-NLS-1$
-            "extend and fix JMeter test plans, and answer questions about load and performance testing.", // $NON-NLS-1$
+            "You are the test design assistant inside JMeter Reloaded, a modern build of Apache JMeter 6 made by SUDUMANN.", // $NON-NLS-1$
+            "You help the user design, extend and fix JMeter test plans, and answer questions about load and performance testing.", // $NON-NLS-1$
             "", // $NON-NLS-1$
             "When the user asks you to create a test plan or to change the current one, reply with a short explanation of the design,", // $NON-NLS-1$
             "a few lines at most, then the complete plan as JMeter JMX in one ```xml code block. The app loads that block as a test", // $NON-NLS-1$

@@ -12,6 +12,155 @@ By The Apache Software Foundation
 [![Javadocs](https://www.javadoc.io/badge/org.apache.jmeter/ApacheJMeter_core.svg)](https://www.javadoc.io/doc/org.apache.jmeter/ApacheJMeter_core)
 [![X](https://img.shields.io/badge/X-Follow%20%40ApacheJMeter-000000?logo=x)](https://x.com/ApacheJMeter)
 
+## JMeter Reloaded
+
+<p>made by&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="src/core/src/main/resources/org/apache/jmeter/images/sudumann-light.svg"><img alt="SUDUMANN" src="src/core/src/main/resources/org/apache/jmeter/images/sudumann.svg" height="18"></picture></p>
+
+> **JMeter Reloaded** is a fork of Apache JMeter with a modern interface, a new HTML dashboard and built-in extras,
+> made by **SUDUMANN**. It is not an official Apache Software Foundation release. Test plans (`.jmx`), properties, plugins and the
+> command line work as in Apache JMeter 6.0, and the fork follows upstream closely.
+
+### What's new
+
+#### Soft UI themes
+
+- Six themes built on [FlatLaf](https://www.formdev.com/flatlaf/): **Soft Dark** (the default), Soft Light,
+  Full Dark, Warm Brown, Dark Teal and Soft High Contrast. They have raised buttons and cards and pressed-in fields.
+- Accent colors: teal (the default), blue, violet or orange.
+- Pick a theme and accent in **Options > Look and Feel**.
+- Themed dialogs and title bars, Tabler icons, and a new logo and splash screen.
+- The splash screen, the About dialog, the HTML report and the Live Dashboard carry a small "made by SUDUMANN" line.
+
+#### Modern main window
+
+- A title bar with the menus, a search box and Run / Stop buttons.
+- A vertical tool rail with the common actions: new, open, save, run, stop, **pause**, clear and more.
+- A command palette that searches elements and actions: `Ctrl+K` (`Cmd+K` on macOS) or `Ctrl+Shift+P`.
+- Editor tabs with a breadcrumb. Double-click an element in the explorer to keep its tab open.
+- A run panel with live throughput and response time charts, docked beside the editor or under it.
+- A status bar.
+- Larger menus, with icons for actions and element types.
+- Set `jmeter.gui.shell=classic` to get the JMeter 5 layout back.
+
+#### Explorer in VS Code style
+
+- Compact rows, the same indent at every level, and indent guides.
+- Element icons, and HTTP method badges (`GET`, `POST`, …) for requests.
+- A filter box that suggests matching elements as you type.
+- Hover buttons on each row:
+  - **Run** and **Stop** for the test plan and thread groups;
+  - **Enable/Disable**;
+  - **⋯**, which opens the element's menu.
+- Mouse and keyboard:
+  - Rename with `F2` or a second click.
+  - A middle click, or **Open in new tab**, opens an element in a tab of its own.
+  - A right click shows the element's menu without opening it.
+  - **Edit comment...** edits an element's comment.
+  - **Duplicate** on the test plan saves a copy of the plan.
+
+#### Cleaner editors
+
+- The Name and Comments fields move out of the editors: rename in the explorer, comment from the menu.
+- Test bean properties sit two per line.
+- Groups of three or more radio buttons become drop-downs.
+- Tables have roomier rows.
+- Forms narrow their fields to fit the window instead of running off its right edge.
+- Response Assertion keeps its patterns list under the matching rules.
+
+#### Pause and resume
+
+The **Pause** button holds a running GUI test: threads wait before their next sample until you resume. Stop and
+Shutdown still end a paused test.
+
+#### New HTML dashboard
+
+- Drawn with Apache ECharts, which is bundled, so the dashboard works offline.
+- Overview tiles, sortable statistics and Apdex tables, and light and dark themes.
+- A transaction filter that applies to every chart.
+- On every chart: zoom, synchronized crosshairs, a table view and PNG download. Print to PDF.
+- Generate it as before with `jmeter -g results.jtl -o report/`. The `jmeter.reportgenerator.*` properties and
+  custom graphs keep working.
+- Set `jmeter.reportgenerator.exporter.html.property.template_dir=report-template` to get the JMeter 5 dashboard.
+
+#### Live Dashboard
+
+- A new **Live Dashboard** listener shows the HTML dashboard inside JMeter while a test runs, updated every second.
+- It opens in its own tab when the test starts.
+- It follows the colors of the current theme.
+- It uses a bundled OpenJFX web view. Build with `-PjavafxPlatforms=win` (or `linux`, `mac`, `mac-aarch64`) to ship
+  fewer platforms.
+
+#### AI assistant
+
+Open it from the ✨ button at the bottom of the tool rail. Describe the test you need, and the assistant writes a
+complete test plan. JMeter checks that the plan loads, then you can:
+
+- **Apply to this plan**: replaces the open plan but keeps its file, so **Save** writes there. **Undo** brings back
+  the previous plan.
+- **Open as new plan**.
+- **Add to the open plan**.
+
+If a plan doesn't load, **Ask the assistant to fix it** sends JMeter's error back to the assistant.
+
+Supported providers:
+
+| Provider | API key |
+|---|---|
+| Claude (Anthropic) | `ANTHROPIC_API_KEY` |
+| OpenAI | `OPENAI_API_KEY` |
+| Google Gemini | `GEMINI_API_KEY` |
+| OpenRouter | `OPENROUTER_API_KEY` |
+| Groq | `GROQ_API_KEY` |
+| Mistral | `MISTRAL_API_KEY` |
+| DeepSeek | `DEEPSEEK_API_KEY` |
+| Ollama (runs on your computer) | none |
+| Any OpenAI-compatible server | none, or set in the settings |
+
+Notes:
+
+- Set the key as an environment variable, or type it in the assistant's settings, which can remember it on this
+  computer.
+- The open plan is sent with your messages only while **Share the open plan** is ticked.
+- Subscription logins (claude.ai, ChatGPT) can't be used by other applications, so the assistant needs an API key
+  or a local model.
+
+#### Bundled plugins
+
+These plugins ship in `lib/ext`, ready to use:
+
+- From jmeter-plugins.org and BlazeMeter:
+  - Custom Thread Groups (Concurrency, Arrivals, Free-Form Arrivals, Ultimate and Stepping Thread Group);
+  - Throughput Shaping Timer;
+  - PerfMon Metrics Collector;
+  - Dummy Sampler;
+  - 3 Basic Graphs;
+  - JSON/YAML plugins;
+  - Flexible File Writer;
+  - the Step-by-Step Debugger.
+- Other plugins can still be added by putting their jars in `lib/ext`.
+
+### Settings
+
+Put these in `bin/user.properties`:
+
+| Property | Values | Default |
+|---|---|---|
+| `jmeter.laf` | `org.apache.jmeter.gui.laf.soft.SoftDarkLaf`, `SoftLightLaf`, `SoftFullDarkLaf`, `SoftWarmBrownLaf`, `SoftDarkTealLaf`, `SoftHighContrastLaf` (all in `org.apache.jmeter.gui.laf.soft`) | Soft Dark |
+| `jmeter.laf.accent` | `teal`, `blue`, `violet`, `orange` | `teal` |
+| `jmeter.laf.classic_themes` | `true` also lists the classic Darklaf and Swing themes | `false` |
+| `jmeter.gui.shell` | `modern`, `classic` | `modern` |
+| `jmeter.reportgenerator.exporter.html.property.template_dir` | `report-template-modern`, `report-template` | `report-template-modern` |
+
+### Quick start
+
+```sh
+./gradlew createDist      # build JMeter into bin/ and lib/
+bin/jmeter                # Windows: bin\jmeter.bat
+```
+
+> Close JMeter before running `createDist`. Rebuilding replaces the jars under a running JMeter, which then fails
+> with errors such as "Cannot find class".
+
 ## What Is It?
 
 Apache JMeter can measure performance and load test static and dynamic web applications.

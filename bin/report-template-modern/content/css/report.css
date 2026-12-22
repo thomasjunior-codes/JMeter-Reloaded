@@ -189,6 +189,13 @@ svg {
 .theme-switch button.active { background: var(--card-raised); color: var(--accent); box-shadow: 0 1px 4px var(--shadow-dark); }
 
 .generated { margin: 12px 4px 0; color: var(--text-3); font-size: 11.5px; }
+/* made by SUDUMANN: the wordmark in the type of the line above; its lower half is dark on light pages, light on dark ones */
+.made-by { margin: 4px 4px 0; color: var(--text-3); font-size: 11.5px; display: flex; align-items: center; gap: 5px; }
+.made-by .sudumann { height: 10px; width: 82px; }
+.sudu-w1 { stop-color: #2a2a30; }
+.sudu-w2 { stop-color: #111114; }
+:root[data-theme="dark"] .sudu-w1 { stop-color: #fafafa; }
+:root[data-theme="dark"] .sudu-w2 { stop-color: #d9d9de; }
 
 /* ---- main area ---- */
 .main { flex: 1; min-width: 0; padding: 22px 28px 40px; }

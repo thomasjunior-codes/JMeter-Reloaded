@@ -131,6 +131,7 @@ Summary
     the element's menu without opening it; the editor keeps what it showed until a menu command runs. The live dashboard takes
     the colors of the JMeter theme, accent included. The Response Assertion keeps its patterns under the rules, and editors
     narrow their fields to fit the window instead of running off its right edge.</li>
+    <li>JMeter Reloaded is made by SUDUMANN: the splash screen, the About dialog, the HTML report and the Live Dashboard show a "made by SUDUMANN" line.</li>
   </ul>
 
   <h3>HTTP Samplers and Test Script Recorder</h3>
