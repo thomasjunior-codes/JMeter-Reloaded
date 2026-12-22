@@ -53,7 +53,7 @@ public class SoftAccentCommand extends AbstractAction {
     @Override
     public void doAction(ActionEvent ev) {
         String id = ev.getActionCommand().substring(ActionNames.LAF_ACCENT_PREFIX.length());
-        SoftThemes.setAccent(SoftAccent.fromId(id, SoftAccent.BLUE));
+        SoftThemes.setAccent(SoftAccent.fromId(id, SoftThemes.DEFAULT_ACCENT));
         if (SoftThemes.isSoftLafActive()) {
             // Reinstall the current theme so it picks up the new accent
             LookAndFeelCommand.activateLookAndFeel(LookAndFeelCommand.getPreferredLafCommand());

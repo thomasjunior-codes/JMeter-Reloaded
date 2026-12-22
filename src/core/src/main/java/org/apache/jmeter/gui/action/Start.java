@@ -35,6 +35,8 @@ import org.apache.jmeter.gui.GuiPackage;
 import org.apache.jmeter.gui.action.validation.TreeClonerForValidation;
 import org.apache.jmeter.gui.modern.LiveRunStatsCollector;
 import org.apache.jmeter.gui.modern.ModernShell;
+import org.apache.jmeter.gui.modern.RunPause;
+import org.apache.jmeter.gui.modern.RunPauseTimer;
 import org.apache.jmeter.gui.tree.JMeterTreeListener;
 import org.apache.jmeter.gui.tree.JMeterTreeNode;
 import org.apache.jmeter.testelement.TestElement;
@@ -192,6 +194,9 @@ public class Start extends AbstractAction {
         if (ModernShell.isEnabled()) {
             // feeds the live run summary of the modern window
             treeToUse.add(treeToUse.getArray()[0], new LiveRunStatsCollector());
+            // lets the Pause button hold the threads
+            RunPause.setPaused(false);
+            treeToUse.add(treeToUse.getArray()[0], new RunPauseTimer());
         }
         if (log.isDebugEnabled()) {
             log.debug("test plan before cloning is running version: {}",

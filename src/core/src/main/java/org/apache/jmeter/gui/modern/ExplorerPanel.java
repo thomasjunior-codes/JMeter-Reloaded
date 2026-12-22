@@ -26,6 +26,7 @@ import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.util.List;
+import java.util.function.Consumer;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -73,6 +74,13 @@ final class ExplorerPanel extends Surface {
     private final transient FilterSuggestions suggestions;
     private int matchIndex = -1;
 
+    private final ExplorerHoverUI hoverUI = new ExplorerHoverUI();
+
+    /** Sets what a middle click on an element does: open it in a tab of its own. */
+    void setOpenInNewTab(Consumer<JMeterTreeNode> openInNewTab) {
+        hoverUI.setOpenInNewTab(openInNewTab);
+    }
+
     ExplorerPanel(JTree tree) {
         super(new BorderLayout(), ModernColors::explorer);
         this.tree = tree;
@@ -80,9 +88,11 @@ final class ExplorerPanel extends Surface {
         withLines(RIGHT);
         add(createHeader(), BorderLayout.NORTH);
 
-        tree.setCellRenderer(new ExplorerCellRenderer(filter));
+        ExplorerCellRenderer renderer = new ExplorerCellRenderer(filter);
+        tree.setCellRenderer(renderer);
+        ExplorerRename.install(tree, renderer);
         tree.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
-        JLayer<JTree> layer = new JLayer<>(tree, new ExplorerHoverUI());
+        JLayer<JTree> layer = new JLayer<>(tree, hoverUI);
         JScrollPane scroll = new JScrollPane(layer);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getVerticalScrollBar().setUnitIncrement(16);
@@ -93,7 +103,7 @@ final class ExplorerPanel extends Surface {
         });
         add(scroll, BorderLayout.CENTER);
         setMinimumSize(new Dimension(UIScale.scale(180), 0));
-        setPreferredSize(new Dimension(UIScale.scale(300), 0));
+        setPreferredSize(new Dimension(UIScale.scale(ModernShell.EXPLORER_WIDTH), 0));
 
         tree.getModel().addTreeModelListener(new TreeModelListener() {
             @Override

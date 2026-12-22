@@ -72,6 +72,8 @@ val gatherSourceLicenses by tasks.registering(GatherLicenseTask::class) {
     addDependency(":bootstrap:3.3.4", SpdxLicense.MIT)
     addDependency(":bootstrap-social:4.8.0", SpdxLicense.MIT)
     addDependency(":datatables:1.10.9", SpdxLicense.MIT)
+    // Bundled in lib/ext from GitHub releases, see bundledDebugger in src/dist
+    addDependency("com.blazemeter:jmeter-debugger:0.6.1", SpdxLicense.Apache_2_0)
     addDependency(":echarts:6.1.0", SpdxLicense.Apache_2_0)
     addDependency(":datatables-plugins:1.0.1", SpdxLicense.MIT)
     addDependency(":datatables-responsive:1.0.5", SpdxLicense.MIT)

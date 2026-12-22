@@ -20,6 +20,7 @@ package org.apache.jmeter.gui.modern;
 import java.awt.Component;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import javax.swing.Icon;
 import javax.swing.JMenu;
@@ -48,6 +49,7 @@ final class MenuDecorator {
             Map.entry(ActionNames.COPY, "copy"), // $NON-NLS-1$
             Map.entry(ActionNames.PASTE, "clipboard"), // $NON-NLS-1$
             Map.entry(ActionNames.DUPLICATE, "stack-2"), // $NON-NLS-1$
+            Map.entry(ActionNames.DUPLICATE_TEST_PLAN, "stack-2"), // $NON-NLS-1$
             Map.entry(ActionNames.REMOVE, "trash"), // $NON-NLS-1$
             Map.entry(ActionNames.OPEN, "folder-open"), // $NON-NLS-1$
             Map.entry(ActionNames.CLOSE, "file-plus"), // $NON-NLS-1$
@@ -117,8 +119,12 @@ final class MenuDecorator {
         categories.put(JMeterUtils.getResString(resource), kind);
     }
 
-    /** Decorates every menu of the application from now on. */
-    static synchronized void install() {
+    /**
+     * Decorates every menu of the application from now on.
+     *
+     * @param extraItems adds items to a right-click menu before it is decorated
+     */
+    static synchronized void install(Consumer<JPopupMenu> extraItems) {
         if (installed) {
             return;
         }
@@ -128,6 +134,9 @@ final class MenuDecorator {
             MenuElement[] path = MenuSelectionManager.defaultManager().getSelectedPath();
             if (path.length > 0 && path[0] instanceof JPopupMenu popup) {
                 // a right-click menu: the selection is set before it shows
+                if (!Boolean.TRUE.equals(popup.getClientProperty(DECORATED))) {
+                    extraItems.accept(popup);
+                }
                 decorator.decorate(popup, null);
             } else if (path.length > 1 && path[0] instanceof JMenuBar && path[1] instanceof JMenu menu) {
                 decorator.decorate(menu.getPopupMenu(), null);

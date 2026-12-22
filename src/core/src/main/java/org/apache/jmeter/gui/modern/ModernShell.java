@@ -28,6 +28,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.function.Consumer;
+import java.util.prefs.Preferences;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -35,6 +36,7 @@ import javax.swing.Box;
 import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JRootPane;
@@ -44,11 +46,14 @@ import javax.swing.JTree;
 import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 
 import org.apache.jmeter.gui.LoggerPanel;
 import org.apache.jmeter.gui.action.ActionNames;
 import org.apache.jmeter.gui.action.ActionRouter;
+import org.apache.jmeter.gui.action.Start;
 import org.apache.jmeter.gui.laf.soft.SoftThemes;
+import org.apache.jmeter.gui.tree.JMeterTreeNode;
 import org.apache.jmeter.gui.util.JMeterMenuBar;
 import org.apache.jmeter.gui.util.JMeterToolBar;
 import org.apache.jmeter.util.JMeterUtils;
@@ -72,6 +77,11 @@ import com.formdev.flatlaf.util.UIScale;
 public final class ModernShell {
     /** Property that selects the window layout: {@code modern} (default) or {@code classic}. */
     public static final String SHELL_PROPERTY = "jmeter.gui.shell"; // $NON-NLS-1$
+
+    /** Default width of the explorer, in unscaled pixels. */
+    static final int EXPLORER_WIDTH = 320;
+    private static final String EXPLORER_WIDTH_KEY = "explorer.width"; // $NON-NLS-1$
+    private static final Preferences PREFS = Preferences.userNodeForPackage(ModernShell.class);
 
     private ModernShell() {
     }
@@ -118,15 +128,21 @@ public final class ModernShell {
         if (SoftThemes.isSoftLafActive()) {
             // the explorer shows the plan name; a long file path in the title bar would crowd the menus
             frame.getRootPane().putClientProperty(FlatClientProperties.TITLE_BAR_SHOW_TITLE, false);
+            if (!SystemInfo.isMacOS && !FlatLaf.supportsNativeWindowDecorations()) {
+                // dialogs such as Search Tree get a title bar in the theme colors too
+                JDialog.setDefaultLookAndFeelDecorated(true);
+            }
         }
         JComponent rail = ToolRail.install(parts.toolBar());
         ExplorerPanel explorer = new ExplorerPanel(parts.tree());
         EditorTabs tabs = new EditorTabs(parts.tree());
+        explorer.setOpenInNewTab(tabs::openInNewTab);
         CommandPalette palette = new CommandPalette(parts.frame(), parts.menuBar(), parts.tree());
 
         JScrollPane editor = parts.editor();
         editor.setBorder(BorderFactory.createEmptyBorder());
         editor.getVerticalScrollBar().setUnitIncrement(16);
+        EditorPolish.install(editor);
         Surface editorArea = new Surface(new BorderLayout(), ModernColors::editor);
         editorArea.add(tabs, BorderLayout.NORTH);
         editorArea.add(editor, BorderLayout.CENTER);
@@ -135,12 +151,29 @@ public final class ModernShell {
         JSplitPane editorSplit = split(JSplitPane.VERTICAL_SPLIT, editorArea, bottom);
         editorSplit.setResizeWeight(1.0);
         bottom.attach(editorSplit);
+        ToolRail.addFooterButton(rail, "sparkles", JMeterUtils.getResString("modern_ai_tab"), bottom::showAssistant); // $NON-NLS-1$ // $NON-NLS-2$
 
         JSplitPane mainSplit = split(JSplitPane.HORIZONTAL_SPLIT, explorer, editorSplit);
         mainSplit.setResizeWeight(0);
-        mainSplit.setDividerLocation(UIScale.scale(300));
+        int explorerWidth = PREFS.getInt(EXPLORER_WIDTH_KEY, 0);
+        mainSplit.setDividerLocation(explorerWidth > 0 ? explorerWidth : UIScale.scale(EXPLORER_WIDTH));
+        // remember the width the user gives the explorer
+        Timer saveWidth = new Timer(600, e -> PREFS.putInt(EXPLORER_WIDTH_KEY, mainSplit.getDividerLocation()));
+        saveWidth.setRepeats(false);
+        mainSplit.addPropertyChangeListener(JSplitPane.LAST_DIVIDER_LOCATION_PROPERTY, e -> {
+            if (mainSplit.isShowing()) {
+                saveWidth.restart();
+            }
+        });
 
         StatusBar status = new StatusBar(parts, palette::show);
+        RunPause.addListener(paused -> SwingUtilities.invokeLater(() -> status.setPaused(paused)));
+        // threads held by a pause must be let go to stop
+        ActionRouter.getInstance().addPreActionListener(Start.class, e -> {
+            if (ActionNames.ACTION_STOP.equals(e.getActionCommand()) || ActionNames.ACTION_SHUTDOWN.equals(e.getActionCommand())) {
+                RunPause.setPaused(false);
+            }
+        });
 
         Surface root = new Surface(new BorderLayout(), ModernColors::chrome);
         root.add(rail, BorderLayout.WEST);
@@ -149,13 +182,20 @@ public final class ModernShell {
 
         TitleBar titleBar = new TitleBar(parts.menuBar(), palette);
         installShortcuts(parts.frame().getRootPane(), palette);
-        MenuDecorator.install();
+        ExplorerMenuItems menuItems = new ExplorerMenuItems(parts.tree(), tabs);
+        MenuDecorator.install(menuItems::addTo);
 
         JButton indicator = parts.runningIndicator();
         Icon idleIcon = indicator.getIcon();
         Consumer<Boolean> onRunning = running -> {
+            RunState.setRunning(running, (JMeterTreeNode) parts.tree().getModel().getRoot());
+            explorer.repaint();
             status.setRunning(running);
             titleBar.setRunning(running);
+            ToolRail.setRunning(running);
+            if (!running) {
+                RunPause.setPaused(false);
+            }
             if (running) {
                 // a live dashboard shows more than the run summary: give it the room
                 if (tabs.openRunViews()) {

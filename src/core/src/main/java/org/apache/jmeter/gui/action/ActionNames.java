@@ -63,6 +63,8 @@ public final class ActionNames {
     public static final String HTML_REPORT      = "html_report";
     public static final String LAF_PREFIX       = "laf:"; // Look and Feel prefix
     public static final String LAF_ACCENT_PREFIX = "laf_accent:"; // Soft UI accent color prefix
+    public static final String DUPLICATE_TEST_PLAN = "duplicate_test_plan"; // $NON-NLS-1$ saves a copy of the whole plan
+    public static final String ACTION_PAUSE_RESUME = "pause_resume"; // $NON-NLS-1$ pauses or resumes the running test
     public static final String LINK_BUG_TRACKER = "link_bug_tracker:"; // URI of bug tracker
     public static final String LINK_COMP_REF    = "link_component_reference:"; // URI of component reference
     public static final String LINK_FUNC_REF    = "link_function_reference:"; // URI of functions reference

@@ -21,6 +21,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Insets;
 import java.awt.event.ContainerAdapter;
 import java.awt.event.ContainerEvent;
@@ -33,9 +34,12 @@ import javax.swing.JComponent;
 import javax.swing.JScrollPane;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 
 import org.apache.jmeter.gui.action.ActionNames;
+import org.apache.jmeter.gui.action.ActionRouter;
 import org.apache.jmeter.gui.util.JMeterToolBar;
+import org.apache.jmeter.util.JMeterUtils;
 
 import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.util.UIScale;
@@ -46,6 +50,8 @@ import com.formdev.flatlaf.util.UIScale;
  */
 final class ToolRail {
     private static final int ICON_SIZE = 20;
+    private static JButton pauseButton;
+    private static boolean running;
 
     /** Icon of each toolbar action, and its color family. */
     private static final Map<String, String[]> ICONS = Map.ofEntries(
@@ -66,6 +72,7 @@ final class ToolRail {
             Map.entry(ActionNames.ACTION_START_NO_TIMERS, new String[]{"player-track-next", ModernColors.GREEN}), // $NON-NLS-1$
             Map.entry(ActionNames.ACTION_STOP, new String[]{"player-stop", ModernColors.RED}), // $NON-NLS-1$
             Map.entry(ActionNames.ACTION_SHUTDOWN, new String[]{"power", ModernColors.RED}), // $NON-NLS-1$
+            Map.entry(ActionNames.ACTION_PAUSE_RESUME, new String[]{"player-pause", ModernColors.AMBER}), // $NON-NLS-1$
             Map.entry(ActionNames.REMOTE_START_ALL, new String[]{"player-play", ModernColors.GREEN}), // $NON-NLS-1$
             Map.entry(ActionNames.REMOTE_STOP_ALL, new String[]{"player-stop", ModernColors.RED}), // $NON-NLS-1$
             Map.entry(ActionNames.REMOTE_SHUT_ALL, new String[]{"power", ModernColors.RED}), // $NON-NLS-1$
@@ -94,11 +101,14 @@ final class ToolRail {
         for (Component c : toolBar.getComponents()) {
             restyle(c);
         }
+        addPauseButton(toolBar);
+        RunPause.addListener(paused -> SwingUtilities.invokeLater(ToolRail::updatePauseButton));
         // the toolbar rebuilds its buttons when the language changes
         toolBar.addContainerListener(new ContainerAdapter() {
             @Override
             public void componentAdded(ContainerEvent e) {
                 restyle(e.getChild());
+                SwingUtilities.invokeLater(() -> addPauseButton(toolBar));
             }
         });
 
@@ -116,6 +126,76 @@ final class ToolRail {
         });
         rail.add(scroll, BorderLayout.CENTER);
         return rail;
+    }
+
+    /**
+     * Pins a button to the bottom of the rail, below the toolbar.
+     *
+     * @param rail the rail {@link #install} returned
+     * @param icon the Tabler icon name
+     * @param tooltip the tooltip
+     * @param action what the button does
+     */
+    static void addFooterButton(JComponent rail, String icon, String tooltip, Runnable action) {
+        JButton button = new JButton(TablerIcon.of(icon, ICON_SIZE).withColor(ModernColors::accent));
+        button.setToolTipText(tooltip);
+        button.setFocusable(false);
+        button.addActionListener(e -> action.run());
+        restyle(button);
+        Surface footer = new Surface(new FlowLayout(FlowLayout.CENTER, 0, 0), ModernColors::chrome);
+        footer.setBorder(BorderFactory.createEmptyBorder(6, 6, 8, 6));
+        footer.add(button);
+        rail.add(footer, BorderLayout.SOUTH);
+    }
+
+    /** Puts the Pause button after the Shutdown button, once; the toolbar drops it when it rebuilds itself. */
+    private static void addPauseButton(JMeterToolBar toolBar) {
+        Component[] children = toolBar.getComponents();
+        for (int i = 0; i < children.length; i++) {
+            if (children[i] == pauseButton) {
+                return;
+            }
+        }
+        for (int i = 0; i < children.length; i++) {
+            if (children[i] instanceof JButton b && ActionNames.ACTION_SHUTDOWN.equals(b.getActionCommand())) {
+                JButton pause = new JButton();
+                pause.setActionCommand(ActionNames.ACTION_PAUSE_RESUME);
+                pause.addActionListener(ActionRouter.getInstance());
+                pause.setFocusable(false);
+                pause.setEnabled(running);
+                pauseButton = pause;
+                // the container listener is not there yet on the first call
+                restyle(pause);
+                updatePauseButton();
+                toolBar.add(pause, i + 1);
+                toolBar.revalidate();
+                return;
+            }
+        }
+    }
+
+    /**
+     * Enables the Pause button while a test runs.
+     *
+     * @param isRunning whether a test runs
+     */
+    static void setRunning(boolean isRunning) {
+        running = isRunning;
+        if (pauseButton != null) {
+            pauseButton.setEnabled(isRunning);
+        }
+    }
+
+    private static void updatePauseButton() {
+        if (pauseButton == null) {
+            return;
+        }
+        boolean paused = RunPause.isPaused();
+        pauseButton.setToolTipText(JMeterUtils.getResString(paused ? "modern_resume" : "modern_pause")); // $NON-NLS-1$ // $NON-NLS-2$
+        TablerIcon icon = TablerIcon.of(paused ? "player-play" : "player-pause", ICON_SIZE) // $NON-NLS-1$ // $NON-NLS-2$
+                .withColor(() -> ModernColors.palette(paused ? ModernColors.GREEN : ModernColors.AMBER));
+        pauseButton.setIcon(icon);
+        pauseButton.setDisabledIcon(icon.disabled());
     }
 
     private static void restyle(Component c) {
@@ -138,5 +218,6 @@ final class ToolRail {
         button.setPreferredSize(size);
         button.setMaximumSize(size);
         button.setAlignmentX(Component.CENTER_ALIGNMENT);
+        RailTip.install(button);
     }
 }

@@ -28,6 +28,14 @@ plugins {
 }
 
 val extraTestDependencies by configurations.creating
+
+// The third-party plugins the distribution bundles are not JMeter components:
+// JMeterTest and TestElementTest would check them against JMeter's own docs and rules
+configurations.testRuntimeClasspath {
+    exclude(group = "kg.apc")
+    exclude(group = "com.blazemeter")
+}
+
 val loggingClasspath by configurations.creating
 
 dependencies {

@@ -173,10 +173,10 @@ Defaults to: <code>true</code>
         <source>jmeter.laf.mac=System</source>
         Failing that, the JMeter default LAF can be defined through:
         <source>jmeter.laf=System</source>
-        If none of the above <code>jmeter.laf</code> properties are defined, JMeter uses the Soft Light theme
-        (<code>org.apache.jmeter.gui.laf.soft.SoftLightLaf</code>). The other Soft UI themes are
-        <code>org.apache.jmeter.gui.laf.soft.SoftDarkLaf</code> and
-        <code>org.apache.jmeter.gui.laf.soft.SoftHighContrastLaf</code>.
+        If none of the above <code>jmeter.laf</code> properties are defined, JMeter uses the Soft Dark theme
+        (<code>org.apache.jmeter.gui.laf.soft.SoftDarkLaf</code>). The other Soft UI themes, in the same package, are
+        <code>SoftLightLaf</code>, <code>SoftFullDarkLaf</code>, <code>SoftWarmBrownLaf</code>, <code>SoftDarkTealLaf</code>
+        and <code>SoftHighContrastLaf</code>.
     </note>
     <note>When you change Look and Feel (LAF) from JMeter GUI through menu Options &gt; Look and Feel,
     you should restart JMeter to ensure change is fully effective. Switching between Soft UI themes
@@ -185,7 +185,7 @@ Defaults to: <code>true</code>
 <property name="jmeter.laf.accent">
     Accent color of the Soft UI themes: <code>blue</code>, <code>violet</code>, <code>teal</code> or <code>orange</code>.
     A color picked in Options &gt; Look and Feel &gt; Accent color takes precedence.<br/>
-    Defaults to: <code>blue</code></property>
+    Defaults to: <code>teal</code></property>
 <property name="jmeter.laf.classic_themes">
     When <code>true</code>, Options &gt; Look and Feel also lists the classic Darklaf and Swing look and feels.
     When <code>false</code>, a classic look and feel saved in the user preferences is replaced by the Soft UI default,

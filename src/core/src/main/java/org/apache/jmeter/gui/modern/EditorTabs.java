@@ -147,6 +147,22 @@ final class EditorTabs extends Surface {
     }
 
     /**
+     * Opens the element in a tab of its own, kept open, and shows it: the preview tab stays as it is.
+     *
+     * @param node element to open
+     */
+    void openInNewTab(JMeterTreeNode node) {
+        Tab tab = find(node);
+        if (tab == null) {
+            tab = new Tab(node);
+            tabs.add(tab);
+        }
+        tab.preview = false;
+        select(node);
+        rebuild();
+    }
+
+    /**
      * Opens the elements that follow a running test, such as live dashboards, in kept tabs, and shows the first.
      * Called when a test starts.
      *

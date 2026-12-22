@@ -92,7 +92,7 @@ Summary
     <li><issue>6357</issue><pr>6358</pr> Ensure writable directories when copying template files while report generation.</li>
     <li><pr>6509</pr><pr>6675</pr> Synchronize recent file menu across multiple JVMs. Contributed by Corneliu C (github.com/KingRabbid)</li>
     <li><pr>6596</pr>Fallback to English locale when loading test plans that use string values for enum properties, so old sample plans load correctly even with non-English locales.</li>
-    <li>Add the Soft UI look and feels, built on FlatLaf: Soft Light (the new default), Soft Dark and Soft High Contrast,
+    <li>Add the Soft UI look and feels, built on FlatLaf: Soft Dark with a teal accent (the new default), Soft Light, Full Dark, Warm Brown, Dark Teal and Soft High Contrast,
     with raised buttons and cards, pressed-in fields and an accent color picked in Options &gt; Look and Feel &gt; Accent color
     or with <code>jmeter.laf.accent</code>. The classic look and feels are listed again with <code>jmeter.laf.classic_themes=true</code>.</li>
     <li>New main window layout: a title bar with menus, search and Run/Stop buttons, a vertical tool rail with Tabler icons,
@@ -109,6 +109,23 @@ Summary
     build with <code>-PjavafxPlatforms=win</code> (or <code>linux</code>, <code>mac</code>, <code>mac-aarch64</code>) to ship fewer platforms.</li>
     <li>Right-click and window menus are larger, with icons for actions and element types. The explorer filter suggests
     matching elements as you type. New application icon.</li>
+    <li>Explorer items show Run, Stop and Enable/Disable buttons on hover; a running thread group keeps its Stop button.
+    Rename an element with <code>F2</code> or a second click; the Name and Comments fields are gone from the editors
+    (comments are edited with the right-click <em>Edit comment...</em>). A middle click, or the right-click <em>Open in new tab</em>,
+    opens an element in its own tab, and the test plan menu gains <em>Duplicate</em>, which saves a copy of the plan.
+    Tool rail tooltips show at once, form fields and tables are roomier and narrower, dialogs use themed title bars,
+    and the splash screen shows the JMeter Reloaded logo.</li>
+    <li>A Pause button in the tool rail holds a running GUI test: threads wait before their next sample until Resume, and Stop or Shutdown
+    end a paused test. The run summary and log dock beside the editor by default (the panel header moves them under it),
+    editors use the full width, test bean properties sit two per line, and radio choices of three or more become drop-downs.</li>
+    <li>The distribution ships these jmeter-plugins.org and BlazeMeter plugins in <code>lib/ext</code>: Custom Thread Groups,
+    Throughput Shaping Timer, PerfMon Metrics Collector, Dummy Sampler, 3 Basic Graphs, JSON/YAML plugins, Flexible File Writer
+    and the Step-by-Step Debugger.</li>
+    <li>An AI assistant in the side panel designs test plans from a description. After JMeter checks that a plan loads, it can
+    replace the open plan while keeping its file (Save writes there, and Undo brings back the previous plan), open as a new plan,
+    or be added to the open plan. It works with Claude, OpenAI, Google Gemini, OpenRouter, Groq, Mistral, DeepSeek,
+    a local Ollama or any OpenAI-compatible server, with an API key typed in its settings or read from the provider's
+    environment variable. The open plan goes with each message only while <em>Share the open plan</em> is ticked.</li>
   </ul>
 
   <h3>HTTP Samplers and Test Script Recorder</h3>

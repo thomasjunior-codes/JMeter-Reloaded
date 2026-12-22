@@ -47,6 +47,20 @@ dependencyResolutionManagement {
                 includeModule("org.nodejs", "node")
             }
         }
+        // The BlazeMeter Step-by-Step Debugger plugin is published on GitHub releases only
+        ivy {
+            name = "jmeter-debugger releases"
+            setUrl("https://github.com/Blazemeter/jmeter-debugger/releases/download/")
+            patternLayout {
+                artifact("[revision]/[artifact]-[revision].[ext]")
+            }
+            metadataSources {
+                artifact()
+            }
+            content {
+                includeModule("com.blazemeter", "jmeter-debugger")
+            }
+        }
     }
 }
 

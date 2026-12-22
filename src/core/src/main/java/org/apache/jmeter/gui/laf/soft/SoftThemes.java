@@ -47,8 +47,16 @@ public final class SoftThemes {
     public static final String DARK_LAF_CLASS = SoftDarkLaf.class.getName();
     /** Class name of the Soft High Contrast look and feel. */
     public static final String HIGH_CONTRAST_LAF_CLASS = SoftHighContrastLaf.class.getName();
+    /** Class name of the Full Dark look and feel. */
+    public static final String FULL_DARK_LAF_CLASS = SoftFullDarkLaf.class.getName();
+    /** Class name of the Warm Brown look and feel. */
+    public static final String WARM_BROWN_LAF_CLASS = SoftWarmBrownLaf.class.getName();
+    /** Class name of the Dark Teal look and feel. */
+    public static final String DARK_TEAL_LAF_CLASS = SoftDarkTealLaf.class.getName();
     /** Look and feel used when nothing else is configured. */
-    public static final String DEFAULT_LAF_CLASS = LIGHT_LAF_CLASS;
+    public static final String DEFAULT_LAF_CLASS = DARK_LAF_CLASS;
+    /** Accent used when nothing else is configured. */
+    public static final SoftAccent DEFAULT_ACCENT = SoftAccent.TEAL;
 
     private static final String ACCENT_PROPERTY = "jmeter.laf.accent"; // $NON-NLS-1$
     private static final String CLASSIC_THEMES_PROPERTY = "jmeter.laf.classic_themes"; // $NON-NLS-1$
@@ -61,6 +69,9 @@ public final class SoftThemes {
     private static final List<LookAndFeelInfo> LOOK_AND_FEELS = Arrays.asList(
             new LookAndFeelInfo(SoftLightLaf.NAME, LIGHT_LAF_CLASS),
             new LookAndFeelInfo(SoftDarkLaf.NAME, DARK_LAF_CLASS),
+            new LookAndFeelInfo(SoftFullDarkLaf.NAME, FULL_DARK_LAF_CLASS),
+            new LookAndFeelInfo(SoftWarmBrownLaf.NAME, WARM_BROWN_LAF_CLASS),
+            new LookAndFeelInfo(SoftDarkTealLaf.NAME, DARK_TEAL_LAF_CLASS),
             new LookAndFeelInfo(SoftHighContrastLaf.NAME, HIGH_CONTRAST_LAF_CLASS)
     );
 
@@ -123,12 +134,12 @@ public final class SoftThemes {
     }
 
     /**
-     * Returns the accent chosen by the user, then the one from {@code jmeter.laf.accent}, then blue.
+     * Returns the accent chosen by the user, then the one from {@code jmeter.laf.accent}, then teal.
      * @return the accent color to use
      */
     public static SoftAccent getAccent() {
         SoftAccent configured = SoftAccent.fromId(
-                JMeterUtils.getPropDefault(ACCENT_PROPERTY, null), SoftAccent.BLUE);
+                JMeterUtils.getPropDefault(ACCENT_PROPERTY, null), DEFAULT_ACCENT);
         return SoftAccent.fromId(PREFS.get(ACCENT_PREFS_KEY, null), configured);
     }
 

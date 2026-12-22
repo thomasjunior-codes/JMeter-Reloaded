@@ -79,6 +79,39 @@ val srcLicense by configurations.creating {
     isCanBeConsumed = false
 }
 
+// Plugins shipped in lib/ext, where JMeter looks for elements: Custom Thread Groups, Throughput Shaping Timer,
+// PerfMon, Dummy Sampler, 3 Basic Graphs, JSON/YAML plugins, Flexible File Writer, Step-by-Step Debugger
+val bundledPlugins = listOf(
+    "kg.apc:jmeter-plugins-cmn-jmeter:0.7",
+    "kg.apc:jmeter-plugins-casutg:3.1.1",
+    "kg.apc:jmeter-plugins-tst:2.6",
+    "kg.apc:jmeter-plugins-perfmon:2.1",
+    "kg.apc:jmeter-plugins-dummy:0.4",
+    "kg.apc:jmeter-plugins-graphs-basic:2.0",
+    "kg.apc:jmeter-plugins-json:2.7",
+    "kg.apc:jmeter-plugins-ffw:2.0",
+    "com.blazemeter:jmeter-bzm-commons:0.2.4",
+)
+
+// The Step-by-Step Debugger comes from GitHub releases, which have no pom for the license check,
+// so it stays off runtimeClasspath and src/licenses declares its license
+val bundledDebugger by configurations.creating {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+
+// Libraries the plugins need that JMeter does not ship, in lib like the Plugins Manager puts them
+val bundledPluginLibraries = listOf(
+    "kg.apc:perfmon:2.2.2", // PerfMon client
+    "net.sf.json-lib:json-lib:2.4:jdk15", // JSON plugins
+    "net.sf.ezmorph:ezmorph:1.0.6", // json-lib
+    "commons-lang:commons-lang:2.6", // json-lib
+    "commons-beanutils:commons-beanutils:1.11.0", // json-lib
+    "org.yaml:snakeyaml:1.33", // JSON/YAML plugins; the 1.x API they use
+)
+
+val bundledPluginModules = bundledPlugins.map { it.substringBeforeLast(':') }.toSet()
+
 // Note: you can inspect final classpath (list of jars in the binary distribution)  via
 // gw dependencies --configuration runtimeClasspath
 dependencies {
@@ -101,6 +134,16 @@ dependencies {
     runtimeOnly("org.apache.commons:commons-collections4") {
         because("commons-collections4 was a dependency in previous JMeter versions, so we keep it for compatibility")
     }
+
+    // JMeter Reloaded ships these plugins from jmeter-plugins.org and BlazeMeter, all Apache-2.0.
+    // Non-transitive: their poms reach for JMeter 2.x and 5.x jars and old logging; what they need is listed here.
+    for (plugin in bundledPlugins + bundledPluginLibraries) {
+        runtimeOnly(plugin) {
+            isTransitive = false
+        }
+    }
+
+    bundledDebugger("com.blazemeter:jmeter-debugger:0.6.1")
 
     binLicense(project(":src:licenses", "binLicense"))
     srcLicense(project(":src:licenses", "srcLicense"))
@@ -161,6 +204,11 @@ val populateLibs by tasks.registering {
         for (dep in deps) {
             val compId = dep.id.componentIdentifier
             if (compId !is ProjectComponentIdentifier) {
+                // Bundled plugins go to lib/ext, where JMeter finds their elements
+                if (compId is ModuleComponentIdentifier && "${compId.group}:${compId.module}" in bundledPluginModules) {
+                    libsExt.from(dep.file)
+                    continue
+                }
                 // Move all non-JMeter jars to lib folder
                 libs.from(dep.file)
                 continue
@@ -315,6 +363,7 @@ tasks.check {
 // This makes uses of these copySpecs transparently depend on the builder task
 libs.from(populateLibs)
 libsExt.from(populateLibs)
+libsExt.from(bundledDebugger)
 binLibs.from(populateLibs)
 
 val copyLibs by tasks.registering(Sync::class) {

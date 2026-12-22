@@ -51,11 +51,12 @@ final class RunSummaryView extends Surface {
             () -> ModernColors.palette(ModernColors.AMBER));
     private final JLabel hint = new JLabel(res("modern_run_empty"), SwingConstants.CENTER); // $NON-NLS-1$
     private final Timer timer = new Timer(1000, e -> refresh());
+    private final Surface tiles = new Surface(new GridLayout(1, 5, UIScale.scale(12), 0), ModernColors::editor);
+    private final Surface charts = new Surface(new GridLayout(1, 2, UIScale.scale(12), 0), ModernColors::editor);
 
     RunSummaryView() {
         super(new BorderLayout(0, UIScale.scale(12)), ModernColors::editor);
         setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
-        Surface tiles = new Surface(new GridLayout(1, 5, UIScale.scale(12), 0), ModernColors::editor);
         tiles.add(samples);
         tiles.add(throughput);
         tiles.add(response);
@@ -63,7 +64,6 @@ final class RunSummaryView extends Surface {
         tiles.add(threads);
         add(tiles, BorderLayout.NORTH);
 
-        Surface charts = new Surface(new GridLayout(1, 2, UIScale.scale(12), 0), ModernColors::editor);
         charts.add(throughputChart);
         charts.add(responseChart);
         add(charts, BorderLayout.CENTER);
@@ -71,6 +71,19 @@ final class RunSummaryView extends Surface {
         add(hint, BorderLayout.SOUTH);
         timer.start();
         refresh();
+    }
+
+    /**
+     * Arranges the view for a narrow column, beside the editor: figures two per line and charts one above
+     * the other; or for a wide strip under it.
+     *
+     * @param narrow whether the view is narrow
+     */
+    void setNarrow(boolean narrow) {
+        int gap = UIScale.scale(12);
+        tiles.setLayout(narrow ? new GridLayout(0, 2, gap, gap) : new GridLayout(1, 5, gap, 0));
+        charts.setLayout(narrow ? new GridLayout(2, 1, 0, gap) : new GridLayout(1, 2, gap, 0));
+        revalidate();
     }
 
     private static String res(String key) {

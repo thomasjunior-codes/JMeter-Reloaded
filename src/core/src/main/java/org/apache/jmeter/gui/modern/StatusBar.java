@@ -58,6 +58,7 @@ final class StatusBar extends Surface {
     private final JLabel state = new JLabel();
     private final JButton themeButton = new JButton();
     private boolean running;
+    private boolean paused;
 
     StatusBar(ModernShell.Parts parts, Runnable openPalette) {
         super(null, ModernColors::chrome);
@@ -162,9 +163,27 @@ final class StatusBar extends Surface {
         updateState();
     }
 
+    void setPaused(boolean isPaused) {
+        this.paused = isPaused;
+        updateState();
+    }
+
+    private String stateColor() {
+        if (!running) {
+            return null;
+        }
+        return paused ? ModernColors.AMBER : ModernColors.GREEN;
+    }
+
     private void updateState() {
-        state.setText(JMeterUtils.getResString(running ? "modern_status_running" : "modern_status_ready")); // $NON-NLS-1$ // $NON-NLS-2$
-        state.setForeground(running ? ModernColors.palette(ModernColors.GREEN) : ModernColors.muted());
+        String key;
+        if (!running) {
+            key = "modern_status_ready"; // $NON-NLS-1$
+        } else {
+            key = paused ? "modern_status_paused" : "modern_status_running"; // $NON-NLS-1$ // $NON-NLS-2$
+        }
+        state.setText(JMeterUtils.getResString(key));
+        state.setForeground(stateColor() == null ? ModernColors.muted() : ModernColors.palette(stateColor()));
         state.repaint();
     }
 
@@ -234,7 +253,7 @@ final class StatusBar extends Surface {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 Color fill = color;
                 if (fill == null) {
-                    fill = running ? ModernColors.palette(ModernColors.GREEN) : ModernColors.muted();
+                    fill = stateColor() == null ? ModernColors.muted() : ModernColors.palette(stateColor());
                 }
                 g2.setColor(fill);
                 int s = getIconWidth();

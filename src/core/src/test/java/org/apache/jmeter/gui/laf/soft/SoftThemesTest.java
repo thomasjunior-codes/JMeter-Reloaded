@@ -91,9 +91,22 @@ class SoftThemesTest {
 
     @Test
     void lookAndFeelsAreRecognized() {
-        assertEquals(3, SoftThemes.getLookAndFeels().size());
+        assertEquals(6, SoftThemes.getLookAndFeels().size());
+        assertEquals(SoftThemes.DARK_LAF_CLASS, SoftThemes.DEFAULT_LAF_CLASS, "Soft Dark is the default");
+        assertEquals(SoftAccent.TEAL, SoftThemes.DEFAULT_ACCENT, "teal is the default accent");
         assertTrue(SoftThemes.isSoftLaf(SoftThemes.DEFAULT_LAF_CLASS));
+        assertTrue(SoftThemes.isSoftLaf(SoftThemes.DARK_TEAL_LAF_CLASS));
         assertFalse(SoftThemes.isSoftLaf("com.github.weisj.darklaf.DarkLaf"));
+    }
+
+    @Test
+    void darkVariantsKeepSoftDarkShapesWithTheirOwnSurfaces() {
+        assertEquals(hex("#141416"), new Color(defaults(new SoftFullDarkLaf()).getColor("Panel.background").getRGB()), "Full Dark");
+        assertEquals(hex("#2A231E"), new Color(defaults(new SoftWarmBrownLaf()).getColor("Panel.background").getRGB()), "Warm Brown");
+        UIDefaults teal = defaults(new SoftDarkTealLaf());
+        assertEquals(hex("#182A2C"), new Color(teal.getColor("Panel.background").getRGB()), "Dark Teal");
+        assertTrue(teal.getBoolean("Soft.shadowsEnabled"), "Soft.shadowsEnabled");
+        assertEquals(30, teal.getInt("Modern.tableRowHeight"), "Modern.tableRowHeight");
     }
 
     @Test

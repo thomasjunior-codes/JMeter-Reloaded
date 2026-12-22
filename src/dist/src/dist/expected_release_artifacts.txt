@@ -2,8 +2,9 @@
 # :src:dist:verifyReleaseDependencies fails when a module is added or removed, or when the jars outgrow total-size-limit.
 # Regenerate this file with ./gradlew :src:dist:verifyReleaseDependencies -PupdateExpectedJars
 # The regenerated limit is the current total size plus 5 MiB, rounded up to a whole MiB.
-total-size-limit=290455552
+total-size-limit=291504128
 bsf:bsf
+com.blazemeter:jmeter-bzm-commons
 com.fasterxml.jackson.core:jackson-annotations
 com.fasterxml.jackson.core:jackson-core
 com.fasterxml.jackson.core:jackson-databind
@@ -46,9 +47,11 @@ com.miglayout:miglayout-core
 com.miglayout:miglayout-swing
 com.sun.activation:javax.activation
 com.thoughtworks.xstream:xstream
+commons-beanutils:commons-beanutils
 commons-codec:commons-codec
 commons-collections:commons-collections
 commons-io:commons-io
+commons-lang:commons-lang
 commons-logging:commons-logging
 commons-net:commons-net
 dnsjava:dnsjava
@@ -68,8 +71,19 @@ jakarta.jms:jakarta.jms-api
 javax.mail:mail
 jcharts:jcharts
 junit:junit
+kg.apc:jmeter-plugins-casutg
+kg.apc:jmeter-plugins-cmn-jmeter
+kg.apc:jmeter-plugins-dummy
+kg.apc:jmeter-plugins-ffw
+kg.apc:jmeter-plugins-graphs-basic
+kg.apc:jmeter-plugins-json
+kg.apc:jmeter-plugins-perfmon
+kg.apc:jmeter-plugins-tst
+kg.apc:perfmon
 net.minidev:accessors-smart
 net.minidev:json-smart
+net.sf.ezmorph:ezmorph
+net.sf.json-lib:json-lib:jdk15
 net.sf.jtidy:jtidy
 net.sf.saxon:Saxon-HE
 org.apache-extras.beanshell:bsh
@@ -192,6 +206,7 @@ org.slf4j:slf4j-api
 org.unbescape:unbescape
 org.xmlresolver:xmlresolver
 org.xmlresolver:xmlresolver:data
+org.yaml:snakeyaml
 oro:oro
 xalan:serializer
 xalan:xalan
