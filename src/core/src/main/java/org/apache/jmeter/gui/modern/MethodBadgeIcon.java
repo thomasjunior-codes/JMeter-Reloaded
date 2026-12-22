@@ -32,10 +32,10 @@ import com.formdev.flatlaf.util.UIScale;
 
 /**
  * HTTP method shown as small colored text in front of an HTTP request, like the method labels in Postman's
- * collection explorer. All badges share the same width so request names line up.
+ * collection explorer. A badge is as wide as its label, and never narrower than an element icon, so the name follows
+ * the method with the usual gap and a request lines up with its siblings in the tree.
  */
 final class MethodBadgeIcon implements Icon {
-    private static final String WIDEST = "PATCH"; // $NON-NLS-1$
     /** Measures text without a visible component. */
     private static final Component METRICS = new java.awt.Canvas();
 
@@ -79,8 +79,7 @@ final class MethodBadgeIcon implements Icon {
             }
             g2.setColor(color);
             String label = ElementKind.methodLabel(method);
-            int w = getIconWidth();
-            int tx = x + w - fm.stringWidth(label);
+            int tx = x;
             int ty = y + (getIconHeight() - fm.getHeight()) / 2 + fm.getAscent();
             g2.drawString(label, tx, ty);
         } finally {
@@ -90,7 +89,8 @@ final class MethodBadgeIcon implements Icon {
 
     @Override
     public int getIconWidth() {
-        return METRICS.getFontMetrics(font()).stringWidth(WIDEST) + UIScale.scale(2);
+        int label = METRICS.getFontMetrics(font()).stringWidth(ElementKind.methodLabel(method));
+        return Math.max(label, UIScale.scale(height));
     }
 
     @Override

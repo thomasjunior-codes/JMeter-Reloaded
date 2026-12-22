@@ -85,13 +85,14 @@ final class LiveWebView {
     }
 
     /**
-     * Switches the page between the light and the dark theme.
+     * Switches the page between the light and the dark theme, with the colors of JMeter's look and feel.
      *
-     * @param dark whether to use the dark theme
+     * @param dark   whether to use the dark theme
+     * @param colors CSS custom properties of the page as a JSON object, see {@link LiveTheme#colors()}
      */
-    void setDark(boolean dark) {
+    void setTheme(boolean dark, String colors) {
         Platform.runLater(() -> {
-            pendingTheme = dark ? "dark" : "light"; // $NON-NLS-1$ // $NON-NLS-2$
+            pendingTheme = (dark ? "'dark'" : "'light'") + ", " + colors; // $NON-NLS-1$ // $NON-NLS-2$ // $NON-NLS-3$
             flush();
         });
     }

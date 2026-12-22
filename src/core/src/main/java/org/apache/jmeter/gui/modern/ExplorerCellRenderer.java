@@ -64,7 +64,7 @@ final class ExplorerCellRenderer extends DefaultTreeCellRenderer {
         setIcon(icon);
         setDisabledIcon(icon);
         setEnabled(enabled);
-        setIconTextGap(UIScale.scale(8));
+        setIconTextGap(UIScale.scale(6));
         setBorder(null);
 
         boolean match = filter.isActive() && filter.matches(node);

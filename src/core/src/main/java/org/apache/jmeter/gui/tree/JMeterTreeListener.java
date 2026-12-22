@@ -164,6 +164,10 @@ public class JMeterTreeListener implements TreeSelectionListener, MouseListener,
 
     @Override
     public void mousePressed(MouseEvent e) {
+        if (e.isConsumed()) {
+            // handled by a component wrapping the tree, such as a JLayer showing its own menu
+            return;
+        }
         // Get the Main Frame.
         MainFrame mainFrame = GuiPackage.getInstance().getMainFrame();
         // Close any Main Menu that is open

@@ -18,7 +18,6 @@
 package org.apache.jmeter.visualizers.live;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
@@ -144,11 +143,13 @@ public class LiveDashboardGui extends AbstractVisualizer implements Clearable {
             return;
         }
         try {
-            view = new LiveWebView(LivePage.build(JMeterUtils.getResString("live_dashboard_title"), isDark())); // $NON-NLS-1$
+            view = new LiveWebView(LivePage.build(JMeterUtils.getResString("live_dashboard_title"), LiveTheme.isDark())); // $NON-NLS-1$
             body.add(view.component(), BorderLayout.CENTER);
+            // the page takes the colors of the look and feel, now and whenever it changes
+            view.setTheme(LiveTheme.isDark(), LiveTheme.colors());
             PropertyChangeListener lafListener = evt -> {
                 if ("lookAndFeel".equals(evt.getPropertyName()) && view != null) { // $NON-NLS-1$
-                    SwingUtilities.invokeLater(() -> view.setDark(isDark()));
+                    SwingUtilities.invokeLater(() -> view.setTheme(LiveTheme.isDark(), LiveTheme.colors()));
                 }
             };
             UIManager.addPropertyChangeListener(lafListener);
@@ -169,15 +170,6 @@ public class LiveDashboardGui extends AbstractVisualizer implements Clearable {
                 SwingConstants.CENTER);
         label.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
         body.add(label, BorderLayout.CENTER);
-    }
-
-    private static boolean isDark() {
-        Color bg = UIManager.getColor("Panel.background"); // $NON-NLS-1$
-        if (bg == null) {
-            return false;
-        }
-        double luminance = (0.2126 * bg.getRed() + 0.7152 * bg.getGreen() + 0.0722 * bg.getBlue()) / 255;
-        return luminance < 0.5;
     }
 
     /** Starts the refresh task if it is not running. */

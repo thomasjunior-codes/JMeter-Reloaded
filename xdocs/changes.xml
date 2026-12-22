@@ -126,6 +126,11 @@ Summary
     or be added to the open plan. It works with Claude, OpenAI, Google Gemini, OpenRouter, Groq, Mistral, DeepSeek,
     a local Ollama or any OpenAI-compatible server, with an API key typed in its settings or read from the provider's
     environment variable. The open plan goes with each message only while <em>Share the open plan</em> is ticked.</li>
+    <li>The explorer follows VS Code: compact rows, the same indent at every level, indent guides (brighter for the selected
+    element's parent), and HTTP method badges in the icon column, so requests line up with their siblings. A right click shows
+    the element's menu without opening it; the editor keeps what it showed until a menu command runs. The live dashboard takes
+    the colors of the JMeter theme, accent included. The Response Assertion keeps its patterns under the rules, and editors
+    narrow their fields to fit the window instead of running off its right edge.</li>
   </ul>
 
   <h3>HTTP Samplers and Test Script Recorder</h3>

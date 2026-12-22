@@ -20,12 +20,14 @@ package org.apache.jmeter.gui.modern;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.LayoutManager;
+import java.awt.Point;
 import java.awt.event.ContainerAdapter;
 import java.awt.event.ContainerEvent;
 import java.awt.event.ItemEvent;
@@ -33,8 +35,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+import javax.swing.AbstractButton;
+import javax.swing.BorderFactory;
 import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.ButtonGroup;
 import javax.swing.ButtonModel;
 import javax.swing.DefaultButtonModel;
@@ -46,11 +52,14 @@ import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.JViewport;
+import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
+import javax.swing.ViewportLayout;
 import javax.swing.border.TitledBorder;
 import javax.swing.table.JTableHeader;
 import javax.swing.table.TableCellRenderer;
@@ -88,12 +97,24 @@ final class EditorPolish {
     /** Marks a radio button replaced by a drop-down list. */
     private static final String IN_DROPDOWN = "modern.polish.dropdown"; // $NON-NLS-1$
     private static final int MIN_RADIOS = 3;
+    /**
+     * Editors whose list of values should not fill the editor: the list keeps a height that follows its rows,
+     * right under the fields, and what came below the list stays next to it instead of at the bottom.
+     */
+    private static final Set<String> LIST_AT_TOP = Set.of(
+            "org.apache.jmeter.assertions.gui.AssertionGui"); // $NON-NLS-1$
+    /** Marks an editor whose list was moved up. */
+    private static final String LISTED = "modern.polish.listAtTop"; // $NON-NLS-1$
+    private static final int LIST_MIN_ROWS = 2;
+    private static final int LIST_MAX_ROWS = 10;
+    private static final int MESSAGE_ROWS = 4;
 
     private EditorPolish() {
     }
 
     static void install(JScrollPane editor) {
         JViewport viewport = editor.getViewport();
+        viewport.setLayout(new FitWidthLayout());
         viewport.addContainerListener(new ContainerAdapter() {
             @Override
             public void componentAdded(ContainerEvent e) {
@@ -102,6 +123,33 @@ final class EditorPolish {
         });
         if (viewport.getView() != null) {
             polishSoon(viewport.getView());
+        }
+    }
+
+    /**
+     * Lays an editor out at the width of the viewport, down to the editor's minimum width, instead of at its preferred
+     * width: when the window or the side panels leave less room, the fields get narrower instead of running off
+     * the right edge. Editors that size themselves ({@link Scrollable}) keep the usual layout.
+     */
+    private static final class FitWidthLayout extends ViewportLayout {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public void layoutContainer(Container parent) {
+            JViewport viewport = (JViewport) parent;
+            Component view = viewport.getView();
+            if (view == null || view instanceof Scrollable) {
+                super.layoutContainer(parent);
+                return;
+            }
+            Dimension extent = viewport.getExtentSize();
+            Dimension size = new Dimension(Math.max(extent.width, view.getMinimumSize().width),
+                    Math.max(extent.height, view.getPreferredSize().height));
+            Point position = viewport.getViewPosition();
+            position.x = Math.max(0, Math.min(position.x, size.width - extent.width));
+            position.y = Math.max(0, Math.min(position.y, size.height - extent.height));
+            viewport.setViewPosition(position);
+            viewport.setViewSize(size);
         }
     }
 
@@ -133,7 +181,11 @@ final class EditorPolish {
     }
 
     private static void walk(Container c, String name, String comments) {
+        if (LIST_AT_TOP.contains(c.getClass().getName())) {
+            listAtTop(c);
+        }
         radiosToDropdowns(c);
+        fieldThenOption(c);
         if (c instanceof GenericTestBeanCustomizer customizer) {
             twoColumns(customizer);
         }
@@ -246,6 +298,9 @@ final class EditorPolish {
             c.setLayout(new FlowLayout(FlowLayout.LEADING, UIScale.scale(12), UIScale.scale(4)));
         } else if (c.getLayout() instanceof FlowLayout flow) {
             flow.setAlignment(FlowLayout.LEADING);
+        } else if (c.getLayout() instanceof GridBagLayout && onlyChoices(c)) {
+            // the grid was made for the buttons: what is left of it goes on one line after the list
+            c.setLayout(new FlowLayout(FlowLayout.LEADING, UIScale.scale(12), UIScale.scale(4)));
         }
 
         boolean[] syncing = {false};
@@ -278,6 +333,38 @@ final class EditorPolish {
             radio.addItemListener(e -> follow.run());
             radio.addPropertyChangeListener("enabled", e -> follow.run()); // $NON-NLS-1$
         }
+    }
+
+    /**
+     * A field followed by an option, such as the default value of the extractors and its "use empty default value"
+     * check box: the field held its preferred width on the left, and the option got what was left, nothing in a
+     * narrow editor. The field now takes the room and the option keeps its size at the right.
+     */
+    private static void fieldThenOption(Container c) {
+        if (c.getComponentCount() != 2 || !(c.getLayout() instanceof BorderLayout layout)) {
+            return;
+        }
+        Component field = layout.getLayoutComponent(BorderLayout.WEST);
+        Component option = layout.getLayoutComponent(BorderLayout.CENTER);
+        if (field instanceof JTextField && option instanceof AbstractButton) {
+            c.remove(field);
+            c.remove(option);
+            c.add(field, BorderLayout.CENTER);
+            c.add(option, BorderLayout.EAST);
+            if (option instanceof JComponent jc) {
+                jc.setBorder(BorderFactory.createEmptyBorder(0, UIScale.scale(10), 0, 0));
+            }
+        }
+    }
+
+    /** Whether a container holds only drop-down lists and buttons, such as check boxes. */
+    private static boolean onlyChoices(Container c) {
+        for (Component child : c.getComponents()) {
+            if (!(child instanceof JComboBox) && !(child instanceof AbstractButton)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static int indexOf(Container c, Component child) {
@@ -418,6 +505,98 @@ final class EditorPolish {
         g.gridwidth = width;
         g.weightx = weightx;
         gbl.setConstraints(c, g);
+    }
+
+    /**
+     * Moves the list of an editor laid out as fields (north), list (center) and more (south) up under the fields.
+     * The list's height follows its rows, between {@link #LIST_MIN_ROWS} and {@link #LIST_MAX_ROWS}, and a text
+     * area below it gets the full width and a few lines.
+     */
+    private static void listAtTop(Container editor) {
+        if (!(editor instanceof JComponent jc) || jc.getClientProperty(LISTED) != null
+                || !(editor.getLayout() instanceof BorderLayout layout)) {
+            return;
+        }
+        Component center = layout.getLayoutComponent(BorderLayout.CENTER);
+        Component south = layout.getLayoutComponent(BorderLayout.SOUTH);
+        JScrollPane list = center instanceof Container cc ? findTableScroll(cc) : null;
+        if (list == null) {
+            return;
+        }
+        jc.putClientProperty(LISTED, true);
+        JTable table = (JTable) list.getViewport().getView();
+        // a single column named like the section around it only repeats the section's title
+        if (table.getColumnCount() == 1 && table.getTableHeader() != null && center instanceof JComponent section
+                && section.getBorder() instanceof TitledBorder titled
+                && sameTitle(table.getColumnName(0), titled.getTitle())) {
+            table.getTableHeader().setVisible(false);
+            table.getTableHeader().setPreferredSize(new Dimension(0, 0));
+        }
+        Runnable fit = () -> {
+            int rows = Math.max(LIST_MIN_ROWS, Math.min(LIST_MAX_ROWS, table.getRowCount() + 1));
+            JTableHeader header = table.getTableHeader();
+            Insets insets = list.getInsets();
+            int height = rows * table.getRowHeight() + (header == null || !header.isVisible() ? 0 : header.getPreferredSize().height)
+                    + insets.top + insets.bottom;
+            list.setPreferredSize(new Dimension(UIScale.scale(100), height));
+            list.revalidate();
+        };
+        fit.run();
+        table.getModel().addTableModelListener(e -> SwingUtilities.invokeLater(fit));
+        table.addPropertyChangeListener("rowHeight", e -> SwingUtilities.invokeLater(fit)); // $NON-NLS-1$
+
+        JPanel stack = new JPanel();
+        stack.setLayout(new BoxLayout(stack, BoxLayout.Y_AXIS));
+        stack.setOpaque(false);
+        editor.remove(center);
+        stack.add(center);
+        if (south != null) {
+            editor.remove(south);
+            if (south instanceof JPanel panel) {
+                widenTextArea(panel);
+            }
+            stack.add(south);
+        }
+        JPanel rest = new JPanel(new BorderLayout());
+        rest.setOpaque(false);
+        rest.add(stack, BorderLayout.NORTH);
+        editor.add(rest, BorderLayout.CENTER);
+    }
+
+    /** Whether a column, named by its text or by its resource key, has the title of its section. */
+    private static boolean sameTitle(String column, String title) {
+        String wanted = String.valueOf(title).trim();
+        return column.trim().equals(wanted) || JMeterUtils.getResString(column).trim().equals(wanted);
+    }
+
+    private static JScrollPane findTableScroll(Container c) {
+        for (Component child : c.getComponents()) {
+            if (child instanceof JScrollPane scroll && scroll.getViewport().getView() instanceof JTable) {
+                return scroll;
+            }
+            if (child instanceof Container cc) {
+                JScrollPane found = findTableScroll(cc);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** A panel holding only a scrolled text area: the area gets the panel's width and a few lines. */
+    private static void widenTextArea(JPanel panel) {
+        if (panel.getComponentCount() != 1 || !(panel.getComponent(0) instanceof JScrollPane scroll)
+                || !(scroll.getViewport().getView() instanceof JTextArea area)) {
+            return;
+        }
+        panel.setLayout(new BorderLayout());
+        panel.add(scroll, BorderLayout.CENTER);
+        Insets insets = scroll.getInsets();
+        int line = area.getFontMetrics(area.getFont()).getHeight();
+        Insets margin = area.getInsets();
+        int height = MESSAGE_ROWS * line + margin.top + margin.bottom + insets.top + insets.bottom;
+        scroll.setPreferredSize(new Dimension(UIScale.scale(100), height));
     }
 
     /**

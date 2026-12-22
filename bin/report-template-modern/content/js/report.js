@@ -134,8 +134,11 @@
         var cs = getComputedStyle(document.documentElement);
         var get = function (n) { return cs.getPropertyValue(n).trim(); };
         var mode = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+        // an application showing the page may give its own ramp, "--ramp: #111,#222,...", see JMeterDashboard.setTheme
+        var hostRamp = get("--ramp");
         theme = {
-            mode: mode, palette: PALETTE[mode], ramp: RAMP[mode],
+            mode: mode, palette: PALETTE[mode],
+            ramp: hostRamp ? hostRamp.split(",").map(function (c) { return c.trim(); }) : RAMP[mode],
             card: get("--card"), text: get("--text"), text2: get("--text-2"), text3: get("--text-3"),
             grid: get("--grid"), line: get("--line"), accent: get("--accent"), inset: get("--inset")
         };
@@ -1049,7 +1052,15 @@
 
     window.JMeterDashboard = {
         update: update,
-        setTheme: function (choice) { setThemeChoice(choice); }
+        // colors: optional CSS custom properties, such as { "--page": "#262a32" }, from the application showing the page
+        setTheme: function (choice, colors) {
+            Object.keys(colors || {}).forEach(function (name) {
+                if (name.indexOf("--") === 0) {
+                    document.documentElement.style.setProperty(name, colors[name]);
+                }
+            });
+            setThemeChoice(choice);
+        }
     };
 
     if (document.readyState === "loading") {

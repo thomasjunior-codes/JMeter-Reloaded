@@ -383,7 +383,9 @@ final class EditorTabs extends Surface {
         @Override
         public Dimension getPreferredSize() {
             FontMetrics fm = getFontMetrics(tabFont());
-            int w = UIScale.scale(12) + UIScale.scale(16) + UIScale.scale(8) + fm.stringWidth(text(fm))
+            // the icon of an HTTP request, its method, is wider than the others
+            int iconWidth = ElementKind.iconFor(node.getTestElement(), 16).getIconWidth();
+            int w = UIScale.scale(12) + iconWidth + UIScale.scale(8) + fm.stringWidth(text(fm))
                     + UIScale.scale(10) + closeIcon.getIconWidth() + UIScale.scale(10);
             return new Dimension(w, UIScale.scale(36));
         }

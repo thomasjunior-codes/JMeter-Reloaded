@@ -62,13 +62,16 @@ final class ExplorerMenuItems {
         if (popup.getInvoker() != tree) {
             return;
         }
-        TreePath path = tree.getSelectionPath();
+        // the row right-clicked without selecting it, else the selection
+        TreePath path = tree.getClientProperty(ExplorerHoverUI.CONTEXT_PATH) instanceof TreePath context
+                ? context : tree.getSelectionPath();
         if (path == null || !(path.getLastPathComponent() instanceof JMeterTreeNode node)) {
             return;
         }
         int at = indexOf(popup, ActionNames.CUT);
         int index = at < 0 ? 0 : at;
         JMenuItem open = item("modern_open_in_new_tab", "app-window"); // $NON-NLS-1$ // $NON-NLS-2$
+        open.putClientProperty(ExplorerHoverUI.KEEP_SELECTION, true);
         open.addActionListener(e -> tabs.openInNewTab(node));
         popup.insert(open, index++);
         JMenuItem rename = item("modern_rename", "pencil"); // $NON-NLS-1$ // $NON-NLS-2$
@@ -76,6 +79,7 @@ final class ExplorerMenuItems {
         rename.addActionListener(e -> SwingUtilities.invokeLater(() -> ExplorerRename.renameSelected(tree)));
         popup.insert(rename, index++);
         JMenuItem comment = item("modern_edit_comment", "message-2"); // $NON-NLS-1$ // $NON-NLS-2$
+        comment.putClientProperty(ExplorerHoverUI.KEEP_SELECTION, true);
         comment.addActionListener(e -> editComment(node));
         popup.insert(comment, index++);
         if (index < popup.getComponentCount()) {

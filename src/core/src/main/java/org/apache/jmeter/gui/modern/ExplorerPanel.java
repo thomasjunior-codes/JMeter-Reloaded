@@ -43,10 +43,12 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.JTree;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.event.TreeModelEvent;
 import javax.swing.event.TreeModelListener;
+import javax.swing.plaf.basic.BasicTreeUI;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.TreeNode;
 import javax.swing.tree.TreePath;
@@ -65,6 +67,12 @@ import com.formdev.flatlaf.util.UIScale;
  */
 final class ExplorerPanel extends Surface {
     private static final long serialVersionUID = 1L;
+    /** Row height of the explorer, compact as in VS Code. */
+    private static final int ROW_HEIGHT = 22;
+    /** From the icon of an element to the chevron of its children: puts the chevron under the icon's middle. */
+    private static final int LEFT_INDENT = 8;
+    /** From the chevron of an element to its icon. */
+    private static final int RIGHT_INDENT = 10;
 
     private final JTree tree;
     private final transient ExplorerFilter filter = new ExplorerFilter();
@@ -92,6 +100,16 @@ final class ExplorerPanel extends Surface {
         tree.setCellRenderer(renderer);
         ExplorerRename.install(tree, renderer);
         tree.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        // the same step for every level; a new look and feel installs its own values, so they are set again
+        Runnable layout = () -> {
+            if (tree.getUI() instanceof BasicTreeUI ui) {
+                ui.setLeftChildIndent(UIScale.scale(LEFT_INDENT));
+                ui.setRightChildIndent(UIScale.scale(RIGHT_INDENT));
+            }
+            tree.setRowHeight(UIScale.scale(ROW_HEIGHT));
+        };
+        layout.run();
+        tree.addPropertyChangeListener("UI", e -> SwingUtilities.invokeLater(layout)); // $NON-NLS-1$
         JLayer<JTree> layer = new JLayer<>(tree, hoverUI);
         JScrollPane scroll = new JScrollPane(layer);
         scroll.setBorder(BorderFactory.createEmptyBorder());
