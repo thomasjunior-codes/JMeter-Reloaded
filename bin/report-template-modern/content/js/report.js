@@ -23,6 +23,8 @@
 
     var R = window.JMETER_REPORT || {};
     var graphs = R.graphs || {};
+    // Titles to show while a graph has no data yet (live dashboard)
+    var titles = R.graphTitles || {};
     var live = !!R.live;
 
     // ---- colors (validated categorical order; dark steps chosen for the dark surface) ----
@@ -240,7 +242,7 @@
         var def = GRAPHS[id] || {};
         if (def.title) { return def.title; }
         var g = graphs[id];
-        return g && g.title ? g.title : id;
+        return g && g.title ? g.title : titles[id] || id;
     }
     function sortedPoints(data, shift) {
         return data.map(function (p) { return [p[0] + (shift || 0), p[1]]; })
@@ -907,6 +909,10 @@
                 iconStyle: { opacity: 0, borderWidth: 0 }, emphasis: { iconStyle: { opacity: 0 } },
                 feature: { dataZoom: { yAxisIndex: "none" } } };
         }
+        if (live) {
+            // The web view of JMeter (JavaFX WebKit) draws clipped series shifted away from their axes
+            [].concat(option.series || []).forEach(function (series) { series.clip = false; });
+        }
         if (card.chart && update) {
             // New data for the same chart: keep the zoom and the series hidden in the legend
             card.chart.setOption(option, { replaceMerge: ["series"] });
@@ -1330,7 +1336,7 @@
         showPage(live ? "overview" : location.hash.slice(1) || "overview");
     }
 
-    // The live dashboard starts without data: titles come with the first samples
+    // The live dashboard starts without data: subtitles come with the first samples
     function refreshHead(card) {
         var def = GRAPHS[card.id] || {};
         var g = graphs[card.id] || {};

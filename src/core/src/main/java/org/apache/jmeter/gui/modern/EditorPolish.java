@@ -18,6 +18,7 @@
 package org.apache.jmeter.gui.modern;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
@@ -45,6 +46,7 @@ import javax.swing.BoxLayout;
 import javax.swing.ButtonGroup;
 import javax.swing.ButtonModel;
 import javax.swing.DefaultButtonModel;
+import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -110,6 +112,16 @@ final class EditorPolish {
     /** Marks a radio button replaced by a drop-down list. */
     private static final String IN_DROPDOWN = "modern.polish.dropdown"; // $NON-NLS-1$
     private static final int MIN_RADIOS = 3;
+    /** Marks a drop-down list with the first radio button it stands for. */
+    private static final String FOR_RADIO = "modern.polish.forRadio"; // $NON-NLS-1$
+    /** Marks a panel of radio buttons that is polished again when the editor rebuilds them. */
+    private static final String RADIO_PANEL = "modern.polish.radioPanel"; // $NON-NLS-1$
+    /** The text color an editor chose itself, and the one it was given instead. */
+    private static final String OWN_COLOR = "modern.polish.ownColor"; // $NON-NLS-1$
+    /** Text with a lower contrast than this against the background is recolored... */
+    private static final double MIN_CONTRAST = 3;
+    /** ...until it reaches this one. */
+    private static final double TEXT_CONTRAST = 4.5;
     /**
      * Editors whose list of values should not fill the editor: the list keeps a height that follows its rows,
      * right under the fields, and what came below the list stays next to it instead of at the bottom.
@@ -141,6 +153,12 @@ final class EditorPolish {
         if (viewport.getView() != null) {
             polishSoon(viewport.getView());
         }
+        // colors chosen for one theme have to be checked again in the next one
+        UIManager.addPropertyChangeListener(e -> {
+            if ("lookAndFeel".equals(e.getPropertyName()) && viewport.getView() != null) { // $NON-NLS-1$
+                SwingUtilities.invokeLater(() -> polish(viewport.getView()));
+            }
+        });
     }
 
     /**
@@ -208,6 +226,12 @@ final class EditorPolish {
             twoColumns(customizer);
         }
         for (Component child : c.getComponents()) {
+            if (child instanceof JComponent jc) {
+                readableText(jc);
+            }
+            if (child instanceof JButton button) {
+                unsquash(button);
+            }
             if (child instanceof JLabel label && label.getLabelFor() != null) {
                 String text = label.getText() == null ? "" : label.getText().trim(); // $NON-NLS-1$
                 if (text.equals(name) || text.equals(comments)) {
@@ -223,6 +247,78 @@ final class EditorPolish {
             }
             if (child instanceof Container cc && !(child instanceof JComboBox) && !(child instanceof JSpinner)) {
                 walk(cc, name, comments);
+            }
+        }
+    }
+
+    /**
+     * Some editors choose dark text colors, such as black and blue, which vanish on a dark theme. Such text is drawn
+     * lighter, keeping its hue, and gets its own color back on a theme it can be read on.
+     */
+    private static void readableText(JComponent c) {
+        if (!(c instanceof JLabel || c instanceof AbstractButton || c instanceof JTextField)) {
+            return;
+        }
+        Color current = c.getForeground();
+        Color own = c.getClientProperty(OWN_COLOR) instanceof Color[] colors && colors[1].equals(current) ? colors[0] : current;
+        // a label that paints its own background chose both colors, such as a color sample
+        boolean ownBackground = c instanceof JLabel && c.isOpaque() && !(c.getBackground() instanceof UIResource);
+        Color background = UIManager.getColor("Panel.background"); // $NON-NLS-1$
+        if (own == null || own instanceof UIResource || ownBackground || background == null) {
+            return;
+        }
+        Color shown = readable(own, background);
+        c.putClientProperty(OWN_COLOR, new Color[] {own, shown});
+        c.setForeground(shown);
+    }
+
+    /** The color, or the closest lighter or darker shade of it that can be read on the background. */
+    static Color readable(Color color, Color background) {
+        if (contrast(color, background) >= MIN_CONTRAST) {
+            return color;
+        }
+        Color toward = contrast(Color.WHITE, background) > contrast(Color.BLACK, background) ? Color.WHITE : Color.BLACK;
+        for (int step = 1; step < 10; step++) {
+            Color mixed = new Color(mix(color.getRed(), toward.getRed(), step),
+                    mix(color.getGreen(), toward.getGreen(), step), mix(color.getBlue(), toward.getBlue(), step));
+            if (contrast(mixed, background) >= TEXT_CONTRAST) {
+                return mixed;
+            }
+        }
+        return toward;
+    }
+
+    private static int mix(int from, int to, int tenths) {
+        return from + (to - from) * tenths / 10;
+    }
+
+    /** Contrast ratio of two colors as defined by WCAG, from 1 to 21. */
+    static double contrast(Color a, Color b) {
+        double first = luminance(a);
+        double second = luminance(b);
+        return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+    }
+
+    private static double luminance(Color c) {
+        return 0.2126 * linear(c.getRed()) + 0.7152 * linear(c.getGreen()) + 0.0722 * linear(c.getBlue());
+    }
+
+    private static double linear(int channel) {
+        double value = channel / 255.0;
+        return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+    }
+
+    /**
+     * A plugin may force its buttons to the height of a plain text field. The buttons of this theme are higher, so
+     * their text is cut off: such a button gets its own height back.
+     */
+    private static void unsquash(JButton button) {
+        String text = button.getText();
+        if (button.isPreferredSizeSet() && text != null && !text.isEmpty()) {
+            Insets insets = button.getInsets();
+            int room = button.getPreferredSize().height - insets.top - insets.bottom;
+            if (room < button.getFontMetrics(button.getFont()).getHeight()) {
+                button.setPreferredSize(null);
             }
         }
     }
@@ -288,7 +384,8 @@ final class EditorPolish {
      * stay the model: the list clicks them, so the editor's own listeners run, and follows them when the editor
      * selects one.
      */
-    private static void radiosToDropdowns(Container c) {
+    static void radiosToDropdowns(Container c) {
+        removeStaleDropdowns(c);
         Map<ButtonGroup, List<JRadioButton>> groups = new LinkedHashMap<>();
         for (Component child : c.getComponents()) {
             if (child instanceof JRadioButton radio && radio.getClientProperty(IN_DROPDOWN) == null
@@ -303,10 +400,47 @@ final class EditorPolish {
         });
     }
 
+    /** Removes the lists of radio buttons an editor has since thrown away to make new ones. */
+    private static void removeStaleDropdowns(Container c) {
+        for (Component child : c.getComponents()) {
+            if (child instanceof JComboBox<?> combo && combo.getClientProperty(FOR_RADIO) instanceof JRadioButton radio
+                    && radio.getModel() instanceof DefaultButtonModel model && model.getGroup() == null) {
+                c.remove(combo);
+            }
+        }
+    }
+
+    /**
+     * Some editors rebuild their radio buttons when another choice changes, such as the message source of the JMS
+     * Publisher: the new buttons get their own list.
+     */
+    private static void watchRadios(JComponent panel) {
+        if (panel.getClientProperty(RADIO_PANEL) != null) {
+            return;
+        }
+        panel.putClientProperty(RADIO_PANEL, true);
+        panel.addContainerListener(new ContainerAdapter() {
+            @Override
+            public void componentAdded(ContainerEvent e) {
+                if (e.getChild() instanceof JRadioButton) {
+                    SwingUtilities.invokeLater(() -> {
+                        radiosToDropdowns(panel);
+                        panel.revalidate();
+                        panel.repaint();
+                    });
+                }
+            }
+        });
+    }
+
     private static void replaceWithDropdown(Container c, List<JRadioButton> radios) {
         JComboBox<String> combo = new JComboBox<>(radios.stream().map(JRadioButton::getText).toArray(String[]::new));
         combo.setToolTipText(radios.get(0).getToolTipText());
         JRadioButton first = radios.get(0);
+        combo.putClientProperty(FOR_RADIO, first);
+        if (c instanceof JComponent panel) {
+            watchRadios(panel);
+        }
         int index = indexOf(c, first);
         Object constraints = constraintsOf(c.getLayout(), first);
         for (JRadioButton radio : radios) {

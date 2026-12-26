@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import javax.swing.Icon;
 import javax.swing.JComponent;
 import javax.swing.JLayer;
 import javax.swing.JMenu;
@@ -320,11 +321,20 @@ final class ExplorerHoverUI extends LayerUI<JTree> {
                 g2.fillRoundRect(b.x - pad, b.y - pad, b.width + 2 * pad, b.height + 2 * pad,
                         UIScale.scale(6), UIScale.scale(6));
             }
-            ICONS.get(action).paintIcon(tree, g2, b.x, b.y);
+            Icon icon = ICONS.get(action);
+            if (tree.isRowSelected(row)) {
+                icon = ElementKind.onSelection(icon, base, selectionText(tree));
+            }
+            icon.paintIcon(tree, g2, b.x, b.y);
         }
     }
 
-    private static Color selectionColor(JTree tree) {
+    static Color selectionText(JTree tree) {
+        return UIManager.getColor(tree.hasFocus() ? "Tree.selectionForeground" // $NON-NLS-1$
+                : "Tree.selectionInactiveForeground"); // $NON-NLS-1$
+    }
+
+    static Color selectionColor(JTree tree) {
         Color c = UIManager.getColor(tree.hasFocus() ? "Tree.selectionBackground" // $NON-NLS-1$
                 : "Tree.selectionInactiveBackground"); // $NON-NLS-1$
         return c != null ? c : ModernColors.hover();

@@ -33,6 +33,7 @@ import java.util.Locale;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
+import javax.swing.Icon;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
@@ -226,23 +227,33 @@ final class FilterSuggestions {
             Color text = selected ? UIManager.getColor("List.selectionForeground") : UIManager.getColor("List.foreground"); // $NON-NLS-1$ // $NON-NLS-2$
             name.setForeground(text);
             name.setFont(field.getFont());
-            name.setIcon(ElementKind.iconFor(node.getTestElement(), 16));
-            name.setText(highlight(node.getName()));
-            where.setForeground(ModernColors.muted());
+            Color accent = ModernColors.accent();
+            Color detail = ModernColors.muted();
+            Icon icon = ElementKind.iconFor(node.getTestElement(), 16);
+            if (selected) {
+                // the selection of the high contrast theme is the accent itself
+                Color background = getBackground();
+                icon = ElementKind.onSelection(icon, background, text);
+                accent = EditorPolish.contrast(accent, background) < 3 ? text : accent;
+                detail = EditorPolish.contrast(detail, background) < 3 ? text : detail;
+            }
+            name.setIcon(icon);
+            name.setText(highlight(node.getName(), accent));
+            where.setForeground(detail);
             where.setFont(field.getFont().deriveFont(field.getFont().getSize2D() - 1.5f));
             where.setBorder(BorderFactory.createEmptyBorder(0, UIScale.scale(26), 0, 0));
             where.setText(describe(node));
             return this;
         }
 
-        private String highlight(String text) {
+        private String highlight(String text, Color color) {
             String s = text == null ? "" : text;
             String query = field.getText().trim().toLowerCase(Locale.ROOT);
             int at = query.isEmpty() ? -1 : s.toLowerCase(Locale.ROOT).indexOf(query);
             if (at < 0) {
                 return "<html>" + escape(s) + "</html>"; // $NON-NLS-1$ // $NON-NLS-2$
             }
-            String accent = String.format(Locale.ROOT, "#%06x", ModernColors.accent().getRGB() & 0xFFFFFF); // $NON-NLS-1$
+            String accent = String.format(Locale.ROOT, "#%06x", color.getRGB() & 0xFFFFFF); // $NON-NLS-1$
             return "<html>" + escape(s.substring(0, at)) // $NON-NLS-1$
                     + "<b><font color='" + accent + "'>" + escape(s.substring(at, at + query.length())) + "</font></b>"
                     + escape(s.substring(at + query.length())) + "</html>"; // $NON-NLS-1$

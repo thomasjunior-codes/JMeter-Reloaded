@@ -33,6 +33,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 import javax.swing.Icon;
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
+import javax.swing.UIManager;
 
 import org.apiguardian.api.API;
 import org.slf4j.Logger;
@@ -119,16 +122,32 @@ public final class TablerIcon implements Icon {
         return withColor(() -> ModernColors.mix(ModernColors.muted(), ModernColors.panel(), 0.7f));
     }
 
+    /** The color the icon is drawn in now. */
+    Color currentColor() {
+        Color c = color.get();
+        return c != null ? c : ModernColors.foreground();
+    }
+
     public String getName() {
         return name;
     }
 
+    /** On a highlighted menu item, an icon whose color would not stand out takes the color of the item's text. */
+    private static Color readableOnMenu(Component c, Color own) {
+        if (c instanceof JMenuItem item && item.isEnabled()
+                && (item.getModel().isArmed() || item instanceof JMenu && item.isSelected())) {
+            Color background = UIManager.getColor("MenuItem.selectionBackground"); // $NON-NLS-1$
+            Color text = UIManager.getColor("MenuItem.selectionForeground"); // $NON-NLS-1$
+            if (background != null && text != null && EditorPolish.contrast(own, background) < 3) {
+                return text;
+            }
+        }
+        return own;
+    }
+
     @Override
     public void paintIcon(Component c, Graphics g, int x, int y) {
-        Color col = color.get();
-        if (col == null) {
-            col = ModernColors.foreground();
-        }
+        Color col = readableOnMenu(c, currentColor());
         Optional<SVGDocument> document = document(col);
         if (document.isEmpty()) {
             return;

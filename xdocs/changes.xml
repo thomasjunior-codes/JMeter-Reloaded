@@ -115,6 +115,7 @@ Summary
     opens an element in its own tab, and the test plan menu gains <em>Duplicate</em>, which saves a copy of the plan.
     Tool rail tooltips show at once, form fields and tables are roomier and narrower, dialogs use themed title bars,
     and the splash screen shows the JMeter Reloaded logo.</li>
+    <li>Editor tabs can be dragged into another order, and their right-click menu closes the tab, the others, or those to its left or right.</li>
     <li>A Pause button in the tool rail holds a running GUI test: threads wait before their next sample until Resume, and Stop or Shutdown
     end a paused test. The run summary and log dock beside the editor by default (the panel header moves them under it),
     editors use the full width, test bean properties sit two per line, and radio choices of three or more become drop-downs.</li>

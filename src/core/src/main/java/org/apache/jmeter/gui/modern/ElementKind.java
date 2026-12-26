@@ -170,6 +170,23 @@ enum ElementKind {
     }
 
     /**
+     * An element icon as drawn on a highlighted row: in the color of the row's text when its own color would not
+     * stand out, as on the solid accent of the high contrast theme.
+     */
+    static Icon onSelection(Icon icon, Color background, Color text) {
+        if (background == null || text == null) {
+            return icon;
+        }
+        if (icon instanceof TablerIcon tabler && EditorPolish.contrast(tabler.currentColor(), background) < 3) {
+            return tabler.withColor(text);
+        }
+        if (icon instanceof MethodBadgeIcon badge && EditorPolish.contrast(badge.currentColor(), background) < 3) {
+            return badge.withColor(text);
+        }
+        return icon;
+    }
+
+    /**
      * Icon of a menu item that adds an element of this family.
      *
      * @param guiClassName class name of the element GUI, for the more specific icons

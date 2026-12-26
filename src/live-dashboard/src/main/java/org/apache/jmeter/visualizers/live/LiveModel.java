@@ -106,6 +106,11 @@ final class LiveModel {
         return value == null || value.contains("${") ? def : value.trim(); // $NON-NLS-1$
     }
 
+    /** @return the configured title of a graph, or its id when there is none */
+    static String graphTitle(String id) {
+        return reportProperty("jmeter.reportgenerator.graph." + id + ".title", id); // $NON-NLS-1$ // $NON-NLS-2$
+    }
+
     private static long reportLong(String name, long def) {
         try {
             return Long.parseLong(reportProperty(name, String.valueOf(def)));
@@ -462,8 +467,7 @@ final class LiveModel {
 
         void write(String id, Map<String, Series> series, boolean discriminates, Long width) throws IOException {
             g.writeObjectFieldStart(id);
-            g.writeStringField("title", reportProperty( // $NON-NLS-1$
-                    "jmeter.reportgenerator.graph." + id + ".title", id)); // $NON-NLS-1$ // $NON-NLS-2$
+            g.writeStringField("title", graphTitle(id)); // $NON-NLS-1$
             g.writeBooleanField("custom", false); // $NON-NLS-1$
             g.writeObjectFieldStart("data"); // $NON-NLS-1$
             g.writeObjectFieldStart("result"); // $NON-NLS-1$

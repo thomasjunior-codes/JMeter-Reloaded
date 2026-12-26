@@ -61,6 +61,9 @@ final class ExplorerCellRenderer extends DefaultTreeCellRenderer {
                 icon = badge.asDisabled();
             }
         }
+        if (sel) {
+            icon = ElementKind.onSelection(icon, ExplorerHoverUI.selectionColor(tree), ExplorerHoverUI.selectionText(tree));
+        }
         setIcon(icon);
         setDisabledIcon(icon);
         setEnabled(enabled);

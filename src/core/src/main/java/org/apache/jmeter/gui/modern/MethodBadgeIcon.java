@@ -42,6 +42,8 @@ final class MethodBadgeIcon implements Icon {
     private final String method;
     private final int height;
     private boolean disabled;
+    /** Replaces the color of the method, or null. */
+    private Color color;
 
     MethodBadgeIcon(String method, int height) {
         this.method = method;
@@ -52,6 +54,16 @@ final class MethodBadgeIcon implements Icon {
         MethodBadgeIcon icon = new MethodBadgeIcon(method, height);
         icon.disabled = true;
         return icon;
+    }
+
+    MethodBadgeIcon withColor(Color newColor) {
+        MethodBadgeIcon icon = new MethodBadgeIcon(method, height);
+        icon.color = newColor;
+        return icon;
+    }
+
+    Color currentColor() {
+        return color != null ? color : ElementKind.methodColor(method);
     }
 
     private static Font font() {
@@ -73,11 +85,11 @@ final class MethodBadgeIcon implements Icon {
             Font font = font();
             g2.setFont(font);
             FontMetrics fm = g2.getFontMetrics();
-            Color color = ElementKind.methodColor(method);
+            Color text = currentColor();
             if (disabled) {
-                color = ModernColors.mix(color, ModernColors.panel(), 0.45f);
+                text = ModernColors.mix(text, ModernColors.panel(), 0.45f);
             }
-            g2.setColor(color);
+            g2.setColor(text);
             String label = ElementKind.methodLabel(method);
             int tx = x;
             int ty = y + (getIconHeight() - fm.getHeight()) / 2 + fm.getAscent();

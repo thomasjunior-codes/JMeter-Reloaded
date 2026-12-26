@@ -19,10 +19,18 @@ package org.apache.jmeter.visualizers.live;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.apache.jmeter.util.JMeterUtils;
+
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.JsonGenerator;
 
 /**
  * Builds the live page from the HTML dashboard template ({@code bin/report-template-modern}), so the live view and
@@ -36,6 +44,7 @@ final class LivePage {
     private static final String ECHARTS = "<script src=\"content/vendor/echarts/echarts.min.js\"></script>"; // $NON-NLS-1$
     private static final String DATA = "<script src=\"content/js/report-data.js\"></script>"; // $NON-NLS-1$
     private static final String REPORT = "<script src=\"content/js/report.js\"></script>"; // $NON-NLS-1$
+    private static final Pattern GRAPH = Pattern.compile("data-graph=\"([A-Za-z]+)\""); // $NON-NLS-1$
     private static final String HTML = "<html lang=\"en\">"; // $NON-NLS-1$
 
     private LivePage() {
@@ -65,9 +74,31 @@ final class LivePage {
                 + (dark ? "dark" : "light") + "\" data-theme=\"" + (dark ? "dark" : "light") + "\">");
         html = replace(html, CSS, "<style>\n" + read(new File(dir, "content/css/report.css")) + "\n</style>"); // $NON-NLS-1$ // $NON-NLS-2$ // $NON-NLS-3$
         html = replace(html, ECHARTS, script(read(new File(dir, "content/vendor/echarts/echarts.min.js")))); // $NON-NLS-1$
-        html = replace(html, DATA, script("window.JMETER_REPORT = { title: \"\", live: { running: false }, graphs: {} };")); // $NON-NLS-1$
+        html = replace(html, DATA, script("window.JMETER_REPORT = { title: \"\", live: { running: false }, graphs: {}, graphTitles: " // $NON-NLS-1$
+                + graphTitles(html) + " };")); // $NON-NLS-1$
         html = replace(html, REPORT, script(read(new File(dir, "content/js/report.js")))); // $NON-NLS-1$
         return html;
+    }
+
+    /** The configured titles of the graphs on the page, as JSON: shown until the first samples arrive. */
+    private static String graphTitles(String html) throws IOException {
+        Set<String> ids = new TreeSet<>();
+        Matcher matcher = GRAPH.matcher(html);
+        while (matcher.find()) {
+            ids.add(matcher.group(1));
+        }
+        StringWriter out = new StringWriter();
+        try (JsonGenerator g = new JsonFactory().createGenerator(out)) {
+            g.writeStartObject();
+            for (String id : ids) {
+                String title = LiveModel.graphTitle(id);
+                if (!title.equals(id)) {
+                    g.writeStringField(id, title);
+                }
+            }
+            g.writeEndObject();
+        }
+        return out.toString();
     }
 
     private static String read(File file) throws IOException {

@@ -51,7 +51,8 @@ Six Soft UI themes and four accent colors (teal, blue, violet, orange), in **Opt
 
 ### Main window and explorer
 
-- **Command palette** (`Ctrl+K`), editor tabs, a tool rail, and a run panel with live charts.
+- **Command palette** (`Ctrl+K`), a tool rail, and a run panel with live charts.
+- **Editor tabs**: drag to reorder; right-click to close the others, or those to the left or right.
 - **Explorer** in VS Code style: method badges, filter suggestions, run and enable buttons on each row, rename with `F2`,
   and smooth folding.
 - **Pause and resume** a running test.

@@ -18,23 +18,29 @@
 package org.apache.jmeter.gui.modern;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.LayoutManager;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.dnd.DragSource;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTree;
 import javax.swing.ScrollPaneConstants;
@@ -51,7 +57,8 @@ import com.formdev.flatlaf.util.UIScale;
 
 /**
  * Tabs above the element editor. Selecting an element opens it in a preview tab (italic) that the next selection
- * reuses; double-clicking the element or the tab keeps it open. Clicking a tab selects its element again.
+ * reuses; double-clicking the element or the tab keeps it open. Clicking a tab selects its element again, dragging
+ * it changes the order, and a right click offers to close it or the tabs around it.
  * <p>
  * JMeter shows one editor at a time, bound to the tree selection, so tabs are a quick way back to the elements
  * you work on rather than independent editors.
@@ -63,10 +70,21 @@ final class EditorTabs extends Surface {
 
     private final JTree tree;
     private final List<Tab> tabs = new ArrayList<>();
-    private final Surface strip = new Surface(new FlowLayout(FlowLayout.LEFT, 0, 0), ModernColors::explorer);
+    private final Surface strip = new Surface(new StripLayout(), ModernColors::explorer) {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public boolean isOptimizedDrawingEnabled() {
+            return dragged == null; // a dragged tab overlaps its neighbors
+        }
+    };
     private final JLabel breadcrumb = new JLabel();
     private final JLabel kind = new JLabel();
     private transient JMeterTreeNode active;
+    /** The tab being dragged, and where its left edge is. */
+    private Tab dragged;
+    private int dragLeft;
+    private long shown;
 
     EditorTabs(JTree tree) {
         super(new BorderLayout(), ModernColors::explorer);
@@ -138,10 +156,16 @@ final class EditorTabs extends Surface {
             } else {
                 tabs.add(new Tab(node));
                 while (tabs.size() > MAX_TABS) {
-                    Tab oldest = tabs.stream().filter(t -> t.node != active).findFirst().orElse(tabs.get(0));
+                    // the order is the user's, so the place of a tab says nothing about its age
+                    Tab oldest = tabs.stream().filter(t -> t.node != active)
+                            .min(Comparator.comparingLong(t -> t.lastShown)).orElse(tabs.get(0));
                     tabs.remove(oldest);
                 }
             }
+        }
+        Tab current = find(node);
+        if (current != null) {
+            current.lastShown = ++shown;
         }
         rebuild();
     }
@@ -231,6 +255,91 @@ final class EditorTabs extends Surface {
         rebuild();
     }
 
+    /** Closes tabs. If the shown one is among them, the given tab, which stays, is shown instead. */
+    private void close(List<Tab> closing, Tab keep) {
+        boolean showsClosed = closing.stream().anyMatch(t -> t.node == active);
+        tabs.removeAll(closing);
+        if (showsClosed) {
+            select(keep.node);
+        }
+        rebuild();
+    }
+
+    private void showMenu(Tab tab, MouseEvent e) {
+        int index = tabs.indexOf(tab);
+        List<Tab> left = new ArrayList<>(tabs.subList(0, index));
+        List<Tab> right = new ArrayList<>(tabs.subList(index + 1, tabs.size()));
+        List<Tab> others = new ArrayList<>(left);
+        others.addAll(right);
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem close = new JMenuItem(JMeterUtils.getResString("modern_tab_close")); // $NON-NLS-1$
+        close.addActionListener(a -> close(tab));
+        menu.add(close);
+        menu.addSeparator();
+        menu.add(closeItem("modern_tab_close_others", others, tab)); // $NON-NLS-1$
+        menu.add(closeItem("modern_tab_close_left", left, tab)); // $NON-NLS-1$
+        menu.add(closeItem("modern_tab_close_right", right, tab)); // $NON-NLS-1$
+        menu.show(tab, e.getX(), e.getY());
+    }
+
+    private JMenuItem closeItem(String resource, List<Tab> closing, Tab keep) {
+        JMenuItem item = new JMenuItem(JMeterUtils.getResString(resource));
+        item.setEnabled(!closing.isEmpty());
+        item.addActionListener(a -> close(closing, keep));
+        return item;
+    }
+
+    /** Moves the dragged tab with the mouse; the others make room for it. */
+    private void drag(Tab tab, int left) {
+        int from = tabs.indexOf(tab);
+        if (from < 0) {
+            drop();
+            return;
+        }
+        int total = 0;
+        int[] others = new int[tabs.size() - 1];
+        int i = 0;
+        for (Tab t : tabs) {
+            int width = t.getPreferredSize().width;
+            total += width;
+            if (t != tab) {
+                others[i++] = width;
+            }
+        }
+        if (dragged == null) {
+            dragged = tab;
+            strip.setComponentZOrder(tab, 0); // over the others
+        }
+        dragLeft = Math.max(0, Math.min(total - tab.getPreferredSize().width, left));
+        tabs.remove(from);
+        tabs.add(dropIndex(others, dragLeft), tab);
+        strip.revalidate();
+        strip.validate();
+        strip.repaint();
+        strip.scrollRectToVisible(tab.getBounds());
+    }
+
+    private void drop() {
+        dragged = null;
+        strip.revalidate();
+        strip.repaint();
+    }
+
+    /**
+     * @param others widths of the other tabs, in order
+     * @param left where the left edge of the dragged tab is
+     * @return the place among the others that is nearest to it
+     */
+    static int dropIndex(int[] others, int left) {
+        int index = 0;
+        int x = 0;
+        while (index < others.length && left > x + others[index] / 2) {
+            x += others[index];
+            index++;
+        }
+        return index;
+    }
+
     private void prune() {
         Object root = tree.getModel().getRoot();
         tabs.removeIf(t -> t.node.getRoot() != root);
@@ -241,9 +350,19 @@ final class EditorTabs extends Surface {
     }
 
     private void rebuild() {
-        strip.removeAll();
+        // tabs that stay are not removed: that would end a drag
+        for (Component c : strip.getComponents()) {
+            if (!tabs.contains(c)) {
+                strip.remove(c);
+            }
+        }
         for (Tab tab : tabs) {
-            strip.add(tab);
+            if (tab.getParent() != strip) {
+                strip.add(tab);
+            }
+        }
+        if (dragged != null && !tabs.contains(dragged)) {
+            dragged = null;
         }
         strip.revalidate();
         refresh();
@@ -299,58 +418,138 @@ final class EditorTabs extends Surface {
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); // $NON-NLS-1$ // $NON-NLS-2$
     }
 
+    /** Places the tabs side by side in their order, and the dragged one where the mouse holds it. */
+    private final class StripLayout implements LayoutManager {
+        @Override
+        public void addLayoutComponent(String name, Component comp) {
+            // the order comes from the list of tabs
+        }
+
+        @Override
+        public void removeLayoutComponent(Component comp) {
+            // the order comes from the list of tabs
+        }
+
+        @Override
+        public Dimension preferredLayoutSize(Container parent) {
+            int width = 0;
+            for (Tab tab : tabs) {
+                width += tab.getPreferredSize().width;
+            }
+            return new Dimension(width, UIScale.scale(Tab.HEIGHT));
+        }
+
+        @Override
+        public Dimension minimumLayoutSize(Container parent) {
+            return preferredLayoutSize(parent);
+        }
+
+        @Override
+        public void layoutContainer(Container parent) {
+            int x = 0;
+            for (Tab tab : tabs) {
+                Dimension size = tab.getPreferredSize();
+                tab.setBounds(tab == dragged ? dragLeft : x, 0, size.width, size.height);
+                x += size.width;
+            }
+        }
+    }
+
     /** One tab: element icon, name and a close button shown on hover and on the active tab. */
     private final class Tab extends JComponent {
         private static final long serialVersionUID = 1L;
         private static final int MAX_TEXT = 180;
+        private static final int HEIGHT = 36;
 
         private transient JMeterTreeNode node;
         private boolean preview = true;
         private boolean hover;
         private boolean hoverClose;
+        private long lastShown;
+        /** Where in the tab the mouse was pressed; -1 when a drag can't start. */
+        private int grabX = -1;
+        private boolean menuShown;
         private final transient TablerIcon closeIcon = TablerIcon.of("x", 14).withColor(ModernColors::muted); // $NON-NLS-1$
 
         Tab(JMeterTreeNode node) {
             this.node = node;
             setToolTipText(""); // enables getToolTipText(MouseEvent)
-            MouseAdapter mouse = new MouseAdapter() {
-                @Override
-                public void mouseEntered(MouseEvent e) {
-                    hover = true;
-                    repaint();
-                }
-
-                @Override
-                public void mouseExited(MouseEvent e) {
-                    hover = false;
-                    hoverClose = false;
-                    repaint();
-                }
-
-                @Override
-                public void mouseMoved(MouseEvent e) {
-                    boolean onClose = closeBounds().contains(e.getPoint());
-                    if (onClose != hoverClose) {
-                        hoverClose = onClose;
-                        repaint();
-                    }
-                }
-
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    if (SwingUtilities.isMiddleMouseButton(e)
-                            || (SwingUtilities.isLeftMouseButton(e) && closeBounds().contains(e.getPoint()))) {
-                        close(Tab.this);
-                    } else if (SwingUtilities.isLeftMouseButton(e)) {
-                        if (e.getClickCount() == 2) {
-                            pin(Tab.this.node);
-                        }
-                        select(Tab.this.node);
-                    }
-                }
-            };
+            MouseAdapter mouse = new TabMouse();
             addMouseListener(mouse);
             addMouseMotionListener(mouse);
+        }
+
+        /** Click, drag, right-click menu and hover of a tab. */
+        private final class TabMouse extends MouseAdapter {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                hover = true;
+                repaint();
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                hover = false;
+                hoverClose = false;
+                repaint();
+            }
+
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                boolean onClose = closeBounds().contains(e.getPoint());
+                if (onClose != hoverClose) {
+                    hoverClose = onClose;
+                    repaint();
+                }
+            }
+
+            @Override
+            public void mousePressed(MouseEvent e) {
+                menuShown = false;
+                grabX = SwingUtilities.isLeftMouseButton(e) && !e.isPopupTrigger()
+                        && !closeBounds().contains(e.getPoint()) ? e.getX() : -1;
+                menu(e);
+            }
+
+            @Override
+            public void mouseDragged(MouseEvent e) {
+                if (grabX < 0 || dragged == null && Math.abs(e.getX() - grabX) < DragSource.getDragThreshold()) {
+                    return;
+                }
+                drag(Tab.this, getX() + e.getX() - grabX);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                grabX = -1;
+                if (dragged != null) {
+                    drop();
+                }
+                menu(e);
+            }
+
+            private void menu(MouseEvent e) {
+                if (e.isPopupTrigger()) {
+                    menuShown = true;
+                    showMenu(Tab.this, e);
+                }
+            }
+
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (menuShown) {
+                    return; // Ctrl+click opens the menu on macOS
+                }
+                if (SwingUtilities.isMiddleMouseButton(e)
+                        || (SwingUtilities.isLeftMouseButton(e) && closeBounds().contains(e.getPoint()))) {
+                    close(Tab.this);
+                } else if (SwingUtilities.isLeftMouseButton(e)) {
+                    if (e.getClickCount() == 2) {
+                        pin(Tab.this.node);
+                    }
+                    select(Tab.this.node);
+                }
+            }
         }
 
         @Override
@@ -387,7 +586,7 @@ final class EditorTabs extends Surface {
             int iconWidth = ElementKind.iconFor(node.getTestElement(), 16).getIconWidth();
             int w = UIScale.scale(12) + iconWidth + UIScale.scale(8) + fm.stringWidth(text(fm))
                     + UIScale.scale(10) + closeIcon.getIconWidth() + UIScale.scale(10);
-            return new Dimension(w, UIScale.scale(36));
+            return new Dimension(w, UIScale.scale(HEIGHT));
         }
 
         private Rectangle closeBounds() {
@@ -409,9 +608,15 @@ final class EditorTabs extends Surface {
                     g2.fillRect(0, 0, w, h);
                     g2.setColor(ModernColors.accent());
                     g2.fillRect(0, h - UIScale.scale(2), w, UIScale.scale(2));
-                } else if (hover) {
-                    g2.setColor(ModernColors.hover());
-                    g2.fillRect(0, 0, w, h);
+                } else {
+                    if (dragged == this) {
+                        g2.setColor(ModernColors.explorer()); // hides the tab under it
+                        g2.fillRect(0, 0, w, h);
+                    }
+                    if (hover || dragged == this) {
+                        g2.setColor(ModernColors.hover());
+                        g2.fillRect(0, 0, w, h);
+                    }
                 }
                 g2.setColor(ModernColors.separator());
                 g2.fillRect(w - 1, UIScale.scale(8), 1, h - UIScale.scale(16));
