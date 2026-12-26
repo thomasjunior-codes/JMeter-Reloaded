@@ -16,207 +16,176 @@ By The Apache Software Foundation
 
 <p align="center"><img src=".github/screenshots/logo.png" alt="JMeter Reloaded, made by SUDUMANN" width="520"></p>
 
-> **JMeter Reloaded** is a fork of Apache JMeter with a modern interface, a new HTML dashboard and built-in extras,
+> **JMeter Reloaded** is a fork of Apache JMeter with a modern interface, a new HTML report and built-in extras,
 > made by **SUDUMANN**. It is not an official Apache Software Foundation release. Test plans (`.jmx`), properties, plugins and the
-> command line work as in Apache JMeter 6.0, and the fork follows upstream closely.
+> command line work as in Apache JMeter 6.0.
 
 <p align="center">
   <img src=".github/screenshots/live-dashboard-dark.png" alt="JMeter Reloaded running a test, with the Live Dashboard open">
-  <br><sub>A test running in the Soft Dark theme: the explorer with method badges on the left, the Live Dashboard on the right.</sub>
+  <br><sub>A running test, with the explorer on the left and the Live Dashboard on the right</sub>
 </p>
-
-### What's new
-
-#### Soft UI themes
-
-- Six themes built on [FlatLaf](https://www.formdev.com/flatlaf/): **Soft Dark** (the default), Soft Light,
-  Full Dark, Warm Brown, Dark Teal and Soft High Contrast. They have raised buttons and cards, and flat, rounded fields with an accent ring on the one in use.
-- Accent colors: teal (the default), blue, violet or orange.
-- Pick a theme and accent in **Options > Look and Feel**.
-- Themed dialogs and title bars, Tabler icons, and a new logo and splash screen.
-- The splash screen, the About dialog, the HTML report and the Live Dashboard carry a small "made by SUDUMANN" line.
-
-<table>
-  <tr>
-    <td width="50%" align="center"><img src=".github/screenshots/main-dark.png" alt="Soft Dark theme"><br><sub>Soft Dark (the default)</sub></td>
-    <td width="50%" align="center"><img src=".github/screenshots/main-light.png" alt="Soft Light theme"><br><sub>Soft Light</sub></td>
-  </tr>
-</table>
-
-#### Modern main window
-
-- A title bar with the menus, a search box and Run / Stop buttons.
-- A vertical tool rail with the common actions: new, open, save, run, stop, **pause**, clear and more.
-- A command palette that searches elements and actions: `Ctrl+K` (`Cmd+K` on macOS) or `Ctrl+Shift+P`.
-- Editor tabs with a breadcrumb. Double-click an element in the explorer to keep its tab open.
-- A run panel with live throughput and response time charts, docked beside the editor or under it.
-- A status bar.
-- Larger menus, with icons for actions and element types.
-- Set `jmeter.gui.shell=classic` to get the JMeter 5 layout back.
-
-<table>
-  <tr>
-    <td width="50%" align="center"><img src=".github/screenshots/command-palette.png" alt="Command palette"><br><sub>The command palette: <code>Ctrl+K</code> finds elements and actions</sub></td>
-    <td width="50%" align="center"><img src=".github/screenshots/run-summary.png" alt="Run summary panel"><br><sub>The run panel: live throughput and response times while a test runs</sub></td>
-  </tr>
-</table>
-
-#### Explorer in VS Code style
-
-- Compact rows, the same indent at every level, and indent guides.
-- Elements unfold and fold smoothly. Start JMeter with `-Dflatlaf.animation=false` to turn this off.
-- Element icons, and HTTP method badges (`GET`, `POST`, …) for requests.
-- A filter box that suggests matching elements as you type.
-- Hover buttons on each row:
-  - **Run** and **Stop** for the test plan and thread groups;
-  - **Enable/Disable**;
-  - **⋯**, which opens the element's menu.
-- Mouse and keyboard:
-  - Rename with `F2` or a second click.
-  - A middle click, or **Open in new tab**, opens an element in a tab of its own.
-  - A right click shows the element's menu without opening it.
-  - **Edit comment...** edits an element's comment.
-  - **Duplicate** on the test plan saves a copy of the plan.
-
-<p align="center">
-  <img src=".github/screenshots/explorer-menu.png" alt="Explorer right-click menu">
-  <br><sub>Right-click shows the element menu, with icons and shortcuts, without opening the element.</sub>
-</p>
-
-#### Cleaner editors
-
-- The Name and Comments fields move out of the editors: rename in the explorer, comment from the menu.
-- Test bean properties sit two per line.
-- Groups of three or more radio buttons become drop-downs.
-- Tables of parameters, variables, headers and the like are edited on the rows themselves:
-  - Point at a row for its buttons: copy, add a row below, delete.
-  - Drag a row by the handle at its left to move it.
-  - Drag over rows, or use `Shift` / `Ctrl` + click, to select several. A floating bar then offers copy, duplicate,
-    enable or disable (HTTP parameters), move up, move down and delete.
-  - Keys: `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Delete`, `Alt+Up` and `Alt+Down`.
-- The HTTP method is a drop-down. **Custom...** at its end takes any other method, or a variable such as `${method}`.
-- Forms narrow their fields to fit the window instead of running off its right edge.
-- Response Assertion keeps its patterns list under the matching rules.
-
-<p align="center">
-  <img src=".github/screenshots/table-rows.png" alt="Selected table rows with the floating action bar">
-  <br><sub>Several parameters selected: the floating bar copies, duplicates, disables, moves or deletes them together.</sub>
-</p>
-
-#### Pause and resume
-
-The **Pause** button holds a running GUI test: threads wait before their next sample until you resume. Stop and
-Shutdown still end a paused test.
-
-#### New HTML dashboard
-
-- Drawn with Apache ECharts, which is bundled, so the dashboard works offline.
-- Overview tiles, sortable statistics and Apdex tables, and light and dark themes.
-- A transaction filter that applies to every chart.
-- On every chart: zoom, synchronized crosshairs, a table view and PNG download. Print to PDF.
-- Generate it as before with `jmeter -g results.jtl -o report/`. The `jmeter.reportgenerator.*` properties and
-  custom graphs keep working.
-- Set `jmeter.reportgenerator.exporter.html.property.template_dir=report-template` to get the JMeter 5 dashboard.
-
-<table>
-  <tr>
-    <td width="50%" align="center"><img src=".github/screenshots/report-overview-light.png" alt="HTML report overview, light"><br><sub>Overview, light theme</sub></td>
-    <td width="50%" align="center"><img src=".github/screenshots/report-overview-dark.png" alt="HTML report overview, dark"><br><sub>Overview, dark theme</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><img src=".github/screenshots/report-response-times.png" alt="Response time charts"><br><sub>Response time percentiles and distribution per transaction</sub></td>
-    <td width="50%" align="center"><img src=".github/screenshots/report-errors.png" alt="Errors page"><br><sub>Errors by type, by response code and by sampler</sub></td>
-  </tr>
-</table>
-
-#### Live Dashboard
-
-- A new **Live Dashboard** listener shows the HTML dashboard inside JMeter while a test runs, updated every second.
-- It opens in its own tab when the test starts.
-- It follows the colors of the current theme.
-- It uses a bundled OpenJFX web view. Build with `-PjavafxPlatforms=win` (or `linux`, `mac`, `mac-aarch64`) to ship
-  fewer platforms.
-
-<p align="center">
-  <img src=".github/screenshots/live-dashboard-light.png" alt="Live Dashboard in the Soft Light theme">
-  <br><sub>The Live Dashboard follows the theme: here in Soft Light, 45 seconds into a test.</sub>
-</p>
-
-#### AI assistant
-
-Open it from the ✨ button at the bottom of the tool rail. Describe the test you need, and the assistant writes a
-complete test plan. JMeter checks that the plan loads, then you can:
-
-- **Apply to this plan**: replaces the open plan but keeps its file, so **Save** writes there. **Undo** brings back
-  the previous plan.
-- **Open as new plan**.
-- **Add to the open plan**.
-
-If a plan doesn't load, **Ask the assistant to fix it** sends JMeter's error back to the assistant.
-
-Supported providers:
-
-| Provider | API key |
-|---|---|
-| Claude (Anthropic) | `ANTHROPIC_API_KEY` |
-| OpenAI | `OPENAI_API_KEY` |
-| Google Gemini | `GEMINI_API_KEY` |
-| OpenRouter | `OPENROUTER_API_KEY` |
-| Groq | `GROQ_API_KEY` |
-| Mistral | `MISTRAL_API_KEY` |
-| DeepSeek | `DEEPSEEK_API_KEY` |
-| Ollama (runs on your computer) | none |
-| Any OpenAI-compatible server | none, or set in the settings |
-
-Notes:
-
-- Set the key as an environment variable, or type it in the assistant's settings, which can remember it on this
-  computer.
-- The open plan is sent with your messages only while **Share the open plan** is ticked.
-- Subscription logins (claude.ai, ChatGPT) can't be used by other applications, so the assistant needs an API key
-  or a local model.
-
-<p align="center">
-  <img src=".github/screenshots/ai-assistant.png" alt="AI assistant panel">
-  <br><sub>The AI assistant docked beside the editor, with example requests to start from.</sub>
-</p>
-
-#### Bundled plugins
-
-These plugins ship in `lib/ext`, ready to use:
-
-- From jmeter-plugins.org and BlazeMeter:
-  - Custom Thread Groups (Concurrency, Arrivals, Free-Form Arrivals, Ultimate and Stepping Thread Group);
-  - Throughput Shaping Timer;
-  - PerfMon Metrics Collector;
-  - Dummy Sampler;
-  - 3 Basic Graphs;
-  - JSON/YAML plugins;
-  - Flexible File Writer;
-  - the Step-by-Step Debugger.
-- Other plugins can still be added by putting their jars in `lib/ext`.
-
-### Settings
-
-Put these in `bin/user.properties`:
-
-| Property | Values | Default |
-|---|---|---|
-| `jmeter.laf` | `org.apache.jmeter.gui.laf.soft.SoftDarkLaf`, `SoftLightLaf`, `SoftFullDarkLaf`, `SoftWarmBrownLaf`, `SoftDarkTealLaf`, `SoftHighContrastLaf` (all in `org.apache.jmeter.gui.laf.soft`) | Soft Dark |
-| `jmeter.laf.accent` | `teal`, `blue`, `violet`, `orange` | `teal` |
-| `jmeter.laf.classic_themes` | `true` also lists the classic Darklaf and Swing themes | `false` |
-| `jmeter.gui.shell` | `modern`, `classic` | `modern` |
-| `jmeter.reportgenerator.exporter.html.property.template_dir` | `report-template-modern`, `report-template` | `report-template-modern` |
 
 ### Quick start
 
 ```sh
-./gradlew createDist      # build JMeter into bin/ and lib/
+./gradlew createDist      # build; close JMeter first
 bin/jmeter                # Windows: bin\jmeter.bat
 ```
 
-> Close JMeter before running `createDist`. Rebuilding replaces the jars under a running JMeter, which then fails
-> with errors such as "Cannot find class".
+### Themes
+
+Six Soft UI themes and four accent colors (teal, blue, violet, orange), in **Options > Look and Feel**.
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src=".github/screenshots/main-dark.png" alt="Soft Dark theme"><br><sub>Soft Dark (the default)</sub></td>
+    <td width="33%" align="center"><img src=".github/screenshots/main-light.png" alt="Soft Light theme"><br><sub>Soft Light</sub></td>
+    <td width="33%" align="center"><img src=".github/screenshots/theme-full-dark.png" alt="Full Dark theme"><br><sub>Full Dark, blue accent</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src=".github/screenshots/theme-warm-brown.png" alt="Warm Brown theme"><br><sub>Warm Brown, orange accent</sub></td>
+    <td width="33%" align="center"><img src=".github/screenshots/theme-dark-teal.png" alt="Dark Teal theme"><br><sub>Dark Teal</sub></td>
+    <td width="33%" align="center"><img src=".github/screenshots/theme-high-contrast.png" alt="Soft High Contrast theme"><br><sub>Soft High Contrast</sub></td>
+  </tr>
+</table>
+
+### Main window and explorer
+
+- **Command palette** (`Ctrl+K`), editor tabs, a tool rail, and a run panel with live charts.
+- **Explorer** in VS Code style: method badges, filter suggestions, run and enable buttons on each row, rename with `F2`,
+  and smooth folding.
+- **Pause and resume** a running test.
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src=".github/screenshots/command-palette.png" alt="Command palette"><br><sub>Command palette</sub></td>
+    <td width="50%" align="center"><img src=".github/screenshots/run-summary.png" alt="Run panel"><br><sub>Run panel with live throughput and response times</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src=".github/screenshots/explorer-filter.png" alt="Filter suggestions in the explorer"><br><sub>Filter suggestions</sub></td>
+    <td width="50%" align="center"><img src=".github/screenshots/explorer-menu.png" alt="Explorer right-click menu"><br><sub>Right-click menu</sub></td>
+  </tr>
+</table>
+
+### Editors
+
+- **Tables** are edited on the rows: copy, add, delete, drag to move, or select several and use the floating bar.
+- **HTTP method** is a drop-down, with **Custom...** for any other method.
+- Forms fit the window, and long groups of radio buttons are drop-downs.
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src=".github/screenshots/table-rows.png" alt="Selected table rows with the floating bar"><br><sub>Several rows selected</sub></td>
+    <td width="50%" align="center"><img src=".github/screenshots/http-method.png" alt="HTTP method drop-down"><br><sub>HTTP method drop-down</sub></td>
+  </tr>
+</table>
+
+### HTML report
+
+Interactive charts with zoom, a transaction filter, table view, PNG download, and light and dark themes. It works offline.
+Generate it as before:
+
+```sh
+jmeter -g results.csv -o report
+```
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src=".github/screenshots/report-overview-light.png" alt="Report overview, light"><br><sub>Overview, light</sub></td>
+    <td width="50%" align="center"><img src=".github/screenshots/report-overview-dark.png" alt="Report overview, dark"><br><sub>Overview, dark</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src=".github/screenshots/report-response-times.png" alt="Response time charts"><br><sub>Response times</sub></td>
+    <td width="50%" align="center"><img src=".github/screenshots/report-errors.png" alt="Errors page"><br><sub>Errors</sub></td>
+  </tr>
+</table>
+
+### Limits, comparison and test types
+
+The report can also judge a run. Each part is off until you set it:
+
+- **Limits**: pass or fail for the whole run or one request. A missed limit ends JMeter with exit code 2, so a CI build
+  can stop.
+- **Comparison**: what got faster or slower since an earlier run.
+- **Test types**: findings for a `load`, `stress`, `spike`, `soak` or `breakpoint` test.
+
+```sh
+jmeter -n -t plan.jmx -l results.csv -e -o report \
+  -Jjmeter.reportgenerator.sla="p95<800;errors<=1;Login:avg<300" \
+  -Jjmeter.reportgenerator.baseline=old-report \
+  -Jjmeter.reportgenerator.test_type=load
+```
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src=".github/screenshots/report-limits.png" alt="Limits in the report"><br><sub>Limits kept and missed</sub></td>
+    <td width="50%" align="center"><img src=".github/screenshots/report-comparison.png" alt="Comparison with an earlier run"><br><sub>Compared with an earlier run</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src=".github/screenshots/report-breakpoint.png" alt="Breakpoint test page"><br><sub>Breakpoint: where the system stops keeping up</sub></td>
+    <td width="50%" align="center"><img src=".github/screenshots/report-spike.png" alt="Spike test page"><br><sub>Spike: what it did, and the recovery</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src=".github/screenshots/report-soak.png" alt="Soak test page"><br><sub>Soak: slower over time</sub></td>
+    <td width="50%" align="center"><img src=".github/screenshots/report-heat-map.png" alt="Response time heat map"><br><sub>Response time heat map</sub></td>
+  </tr>
+</table>
+
+<sub>These six pictures show simulated results.</sub>
+
+### Live Dashboard
+
+Add the **Live Dashboard** listener to see the report inside JMeter while the test runs, in the colors of your theme.
+
+<p align="center">
+  <img src=".github/screenshots/live-dashboard-light.png" alt="Live Dashboard in the Soft Light theme">
+</p>
+
+### AI assistant
+
+Describe the test you need, and the assistant writes the plan. Apply it to the open plan, add it, or open it as a new one.
+
+Works with Claude, OpenAI, Gemini, OpenRouter, Groq, Mistral, DeepSeek, any OpenAI-compatible server, and Ollama on your own
+computer. All but Ollama usually need an API key. Your open plan is sent only while **Share the open plan** is ticked.
+
+<p align="center">
+  <img src=".github/screenshots/ai-assistant.png" alt="AI assistant beside the editor">
+</p>
+
+### Bundled plugins
+
+Ready to use: Custom Thread Groups, Throughput Shaping Timer, PerfMon, Dummy Sampler, 3 Basic Graphs, JSON/YAML,
+Flexible File Writer and the Step-by-Step Debugger. Add others in `lib/ext`.
+
+<p align="center">
+  <img src=".github/screenshots/plugin-thread-group.png" alt="Ultimate Thread Group in the Soft Dark theme">
+  <br><sub>The Ultimate Thread Group</sub>
+</p>
+
+### Settings
+
+Put these in `bin/user.properties`, or pass them with `-J`.
+
+<details>
+<summary>All settings</summary>
+
+| Property | Values | Default |
+|---|---|---|
+| `jmeter.laf` | `SoftDarkLaf`, `SoftLightLaf`, `SoftFullDarkLaf`, `SoftWarmBrownLaf`, `SoftDarkTealLaf`, `SoftHighContrastLaf`, each after `org.apache.jmeter.gui.laf.soft.` | Soft Dark |
+| `jmeter.laf.accent` | `teal`, `blue`, `violet`, `orange` | `teal` |
+| `jmeter.laf.classic_themes` | `true` also lists the classic themes | `false` |
+| `jmeter.gui.shell` | `modern`, or `classic` for the JMeter 5 layout | `modern` |
+| `jmeter.reportgenerator.exporter.html.property.template_dir` | `report-template-modern`, or `report-template` for the JMeter 5 report | `report-template-modern` |
+| `jmeter.reportgenerator.sla` | limits, such as `p95<800;errors<=1;Login:avg<300` | none |
+| `jmeter.reportgenerator.sla_exit_code` | exit code for a missed limit; `0` only shows it | `2` |
+| `jmeter.reportgenerator.baseline` | report folder or results file of an earlier run | none |
+| `jmeter.reportgenerator.baseline_tolerance` | changes up to this percentage count as the same | `10` |
+| `jmeter.reportgenerator.test_type` | `load`, `stress`, `spike`, `soak`, `breakpoint` | none |
+
+Limits can use `avg`, `median`, `min`, `max`, `p90`, `p95`, `p99` (milliseconds), `errors` (percent), `throughput`
+(per second), `apdex` and `samples`.
+
+</details>
 
 ## What Is It?
 

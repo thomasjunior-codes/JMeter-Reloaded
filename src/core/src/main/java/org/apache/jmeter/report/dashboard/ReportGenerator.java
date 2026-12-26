@@ -28,6 +28,9 @@ import java.util.Properties;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.apache.jmeter.report.analysis.AnalysisConfiguration;
+import org.apache.jmeter.report.analysis.RunAnalysis;
+import org.apache.jmeter.report.analysis.TimelineConsumer;
 import org.apache.jmeter.report.config.ConfigurationException;
 import org.apache.jmeter.report.config.ExporterConfiguration;
 import org.apache.jmeter.report.config.GraphConfiguration;
@@ -104,6 +107,8 @@ public class ReportGenerator {
 
     private final File testFile;
     private final ReportGeneratorConfiguration configuration;
+    private final AnalysisConfiguration analysisConfiguration;
+    private RunAnalysis analysis;
 
     private static final boolean USE_JAVA_REGEX = !JMeterUtils.getPropDefault(
             "jmeter.regex.engine", "oro").equalsIgnoreCase("oro");
@@ -154,6 +159,7 @@ public class ReportGenerator {
         log.info("Merging with JMeter properties");
         merged.putAll(JMeterUtils.getJMeterProperties());
         configuration = ReportGeneratorConfiguration.loadFromProperties(merged);
+        analysisConfiguration = new AnalysisConfiguration(merged);
     }
 
     private static Properties loadProps(File file) {
@@ -223,6 +229,7 @@ public class ReportGenerator {
         FilterConsumer excludeControllerFilter = createExcludeControllerFilter();
 
         nameFilter.addSampleConsumer(excludeControllerFilter);
+        nameFilter.addSampleConsumer(new TimelineConsumer());
 
         dateRangeConsumer.addSampleConsumer(nameFilter);
 
@@ -248,6 +255,9 @@ public class ReportGenerator {
         }
         log.debug("End of samples processing");
 
+        analysis = new RunAnalysis(analysisConfiguration, testFile, sampleContext, this::readBaseline);
+        analysis.getSummary().forEach(System.out::println); // NOSONAR Intentional
+
         log.debug("Start data exporting");
 
         // Process configuration to build data exporters
@@ -267,6 +277,34 @@ public class ReportGenerator {
         removeTempDir(tmpDir, tmpDirCreated);
 
         log.debug("End of report generation");
+    }
+
+    /** Reads the results file of a baseline run with the consumers that a comparison needs. */
+    private SampleContext readBaseline(File resultsFile) {
+        SampleContext context = new SampleContext();
+        context.setWorkingDirectory(configuration.getTempDirectory());
+        SampleSource source = new CsvFileSampleSource(resultsFile, CSV_DEFAULT_SEPARATOR);
+        source.setSampleContext(context);
+        NormalizerSampleConsumer normalizer = new NormalizerSampleConsumer();
+        normalizer.setName(NORMALIZER_CONSUMER_NAME);
+        normalizer.addSampleConsumer(createBeginDateConsumer());
+        normalizer.addSampleConsumer(createEndDateConsumer());
+        FilterConsumer nameFilter = createNameFilter();
+        nameFilter.addSampleConsumer(new TimelineConsumer());
+        normalizer.addSampleConsumer(nameFilter);
+        source.addSampleConsumer(normalizer);
+        source.run(); // NOSONAR
+        return context;
+    }
+
+    /**
+     * Exit code for JMeter after {@link #generate()}.
+     *
+     * @return 0, or the value of {@code jmeter.reportgenerator.sla_exit_code} when the run missed a pass/fail limit
+     * @since 6.0
+     */
+    public int getExitCode() {
+        return analysis == null ? 0 : analysis.getExitCode();
     }
 
     /**

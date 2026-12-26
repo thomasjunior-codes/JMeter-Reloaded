@@ -60,7 +60,20 @@
         timeVsThreads: { kind: THREADS, unit: "ms", entity: true, sub: "Average response time by number of active threads" },
         responseTimeVsRequest: { kind: VS, unit: "ms", status: true, sub: "Median response time by requests per second" },
         latencyVsRequest: { kind: VS, unit: "ms", status: true, sub: "Median latency by requests per second" },
-        errorsByType: { kind: ERRORS, unit: "count", title: "Errors by type", sub: "Number of failed samples" }
+        errorsByType: { kind: ERRORS, unit: "count", title: "Errors by type", sub: "Number of failed samples" },
+        responseTimeHeat: { unit: "count", title: "Response time heat map", sub: "Number of responses by time and response time",
+            build: buildHeatOption, table: heatTable },
+        compareTimes: { unit: "ms", title: "95th percentile", sub: "By time since the start", build: buildCompareOption, xTitle: "Since the start", field: "p95" },
+        compareThroughput: { unit: "rate", title: "Throughput", sub: "By time since the start", build: buildCompareOption, xTitle: "Since the start", field: "throughput" },
+        compareErrors: { unit: "percent", title: "Errors", sub: "Failed requests by time since the start", build: buildCompareOption, xTitle: "Since the start", field: "errors" },
+        compareUsers: { unit: "threads", title: "Users", sub: "By time since the start", build: buildCompareOption, xTitle: "Since the start", field: "users" },
+        typeTimes: { unit: "ms", title: "Response time", sub: "All requests", build: buildTypeOption,
+            fields: [["median", "Median", 1], ["p95", "95th pct", 3]] },
+        typeUsers: { unit: "threads", title: "Users", sub: "All thread groups", build: buildTypeOption, fields: [["users", "Users", 2]] },
+        typeThroughput: { unit: "rate", title: "Throughput", sub: "All requests", build: buildTypeOption, fields: [["throughput", "Throughput", 2]] },
+        typeErrors: { unit: "percent", title: "Errors", sub: "Failed requests", build: buildTypeOption, fields: [["errors", "Errors", -1]] },
+        levelTimes: { unit: "ms", title: "Response time by load", build: buildLevelOption, fields: [["average", "Average", 1], ["p95", "95th pct", 3]] },
+        levelThroughput: { unit: "rate", title: "Throughput by load", build: buildLevelOption, fields: [["throughput", "Throughput", 2]] }
     };
 
     // ---- formatting ----
@@ -110,6 +123,7 @@
             case "rate": return fmtRate;
             case "bytes": return fmtBytes;
             case "count": return fmtInt;
+            case "percent": return fmtPct;
             default: return function (v) { return num(v) ? nf1.format(v) : "–"; };
         }
     }
@@ -118,6 +132,7 @@
             case "ms": return function (v) { return v >= 1000 ? nf1.format(v / 1000) + " s" : nf0.format(v) + " ms"; };
             case "bytes": return fmtBytes;
             case "rate": return function (v) { return fmtCompact(v) + "/s"; };
+            case "percent": return function (v) { return nf2small.format(v) + "%"; };
             default: return function (v) { return Math.abs(v) < 10 ? nf2small.format(v) : fmtCompact(v); };
         }
     }
@@ -265,7 +280,7 @@
             },
             yAxis: {
                 type: "value", axisLine: { show: false }, axisTick: { show: false },
-                minInterval: def.unit === "rate" || def.unit === "value" ? 0 : 1,
+                minInterval: def.unit === "rate" || def.unit === "value" || def.unit === "percent" ? 0 : 1,
                 axisLabel: Object.assign({ formatter: axisFormatter(def.unit) }, axisText),
                 splitLine: { lineStyle: { color: theme.grid } },
                 nameTextStyle: { color: theme.text2 }
@@ -504,8 +519,298 @@
         return opt;
     }
 
+    // ---- limits, comparison with a baseline, and type of test (R.analysis; the live dashboard has none) ----
+    function analysis() { return R.analysis || {}; }
+
+    function elapsedLabel(v) { return v <= 0 ? "0 s" : fmtDuration(v / 1000); }
+
+    function elapsedPoints(points, field) {
+        return points.map(function (p) { return [p.time - points[0].time, p[field]]; });
+    }
+
+    function buildCompareOption(def) {
+        var a = analysis();
+        if (!a.comparison || !a.comparison.points.length) { return null; }
+        var opt = baseOption(def, {
+            tooltip: Object.assign(baseOption(def).tooltip, axisTooltip(def, elapsedLabel)),
+            series: [
+                lineSeries("Baseline", elapsedPoints(a.comparison.points, def.field), { color: theme.text3, type: "dashed" }),
+                lineSeries("This run", elapsedPoints(a.points, def.field), slotStyle(0))
+            ]
+        });
+        opt.xAxis = Object.assign(opt.xAxis, { type: "value", max: "dataMax",
+            axisLabel: Object.assign(opt.xAxis.axisLabel, { formatter: elapsedLabel, hideOverlap: true, showMaxLabel: false }) });
+        return opt;
+    }
+
+    function buildTypeOption(def) {
+        var a = analysis(), shift = R.timeZoneOffset || 0;
+        if (!a.profile || !a.points.length) { return null; }
+        var series = def.fields.map(function (f) {
+            return lineSeries(f[1], a.points.map(function (p) { return [p.time + shift, p[f[0]]]; }),
+                { color: f[2] < 0 ? STATUS.critical : theme.ramp[f[2]], type: "solid" });
+        });
+        series[0].markArea = { silent: true, data: a.profile.areas.map(function (area) {
+            return [{ name: area.name, xAxis: area.from + shift,
+                itemStyle: { color: STATUS[area.level] || theme.accent, opacity: 0.13 },
+                label: { color: theme.text2, fontSize: 11.5, position: "insideTop" } }, { xAxis: area.to + shift }];
+        }) };
+        var opt = baseOption(def, {
+            useUTC: true,
+            tooltip: Object.assign(baseOption(def).tooltip, axisTooltip(def, timeLabel)),
+            series: series
+        });
+        opt.xAxis = Object.assign(opt.xAxis, { type: "time" });
+        opt.legend.show = series.length > 1;
+        if (!opt.legend.show) { opt.grid.top = 16; }
+        return opt;
+    }
+
+    function loadLabel(v) { return analysis().profile.loadUnit === "users" ? nf0.format(v) : fmtRate(v); }
+
+    function buildLevelOption(def) {
+        var a = analysis();
+        if (!a.profile || !a.profile.levels.length) { return null; }
+        var series = def.fields.map(function (f) {
+            var line = lineSeries(f[1], a.profile.levels.map(function (l) {
+                return { value: [l.to, l[f[0]]], itemStyle: l.failing ? { color: STATUS.critical } : null,
+                    symbol: l.failing ? "diamond" : "circle", symbolSize: l.failing ? 12 : 8 };
+            }), { color: theme.ramp[f[2]], type: "solid" }, { showSymbol: true });
+            return line;
+        });
+        var opt = baseOption(def, {
+            tooltip: Object.assign(baseOption(def).tooltip, axisTooltip(def, function (v) {
+                return a.profile.loadUnit === "users" ? "Up to " + nf0.format(v) + " users" : "Up to " + fmtRate(v);
+            })),
+            series: series
+        });
+        opt.xAxis = Object.assign(opt.xAxis, { type: "value", name: a.profile.loadUnit === "users" ? "Users" : "Requests per second",
+            nameLocation: "middle", nameGap: 28, axisLabel: Object.assign(opt.xAxis.axisLabel, { formatter: loadLabel }) });
+        opt.grid.bottom = 30;
+        opt.legend.show = series.length > 1;
+        if (!opt.legend.show) { opt.grid.top = 16; }
+        return opt;
+    }
+
+    // Rows of the heat map between the fastest and the slowest response
+    function heatRows() {
+        var heat = analysis().heat;
+        if (!heat || !heat.cells.length) { return null; }
+        var used = heat.cells.map(function (c) { return c[1]; });
+        var first = Math.min.apply(null, used), last = Math.max.apply(null, used);
+        var name = function (v) { return v >= 60000 ? nf0.format(v / 60000) + " min" : v >= 1000 ? nf1.format(v / 1000) + " s" : v + " ms"; };
+        return { first: first, names: heat.rows.slice(first, last + 1).map(function (v, i) {
+            return v == null ? "> " + name(heat.rows[first + i - 1]) : "≤ " + name(v);
+        }) };
+    }
+
+    function buildHeatOption(def) {
+        var rows = heatRows();
+        if (!rows) { return null; }
+        var heat = analysis().heat, shift = R.timeZoneOffset || 0;
+        // a few ranges hold most responses: color by the logarithm, or the slow ones would not show
+        var data = heat.cells.map(function (c) { return [c[0], c[1] - rows.first, Math.log(c[2] + 1), c[2]]; });
+        var opt = baseOption(def, {
+            tooltip: Object.assign(baseOption(def).tooltip, { trigger: "item",
+                formatter: function (p) {
+                    return timeLabel(heat.times[p.value[0]] + shift) + "<br>" + esc(rows.names[p.value[1]]) + " <b>" + fmtInt(p.value[3]) + "</b> responses";
+                } }),
+            visualMap: { type: "continuous", dimension: 2, min: 0, max: Math.max.apply(null, data.map(function (d) { return d[2]; })),
+                inRange: { color: theme.ramp }, orient: "horizontal", right: 0, top: 0, itemWidth: 10, itemHeight: 120,
+                text: ["Many", "Few"], textStyle: { color: theme.text2, fontSize: 11.5 } },
+            series: [{ type: "heatmap", data: data, itemStyle: { borderColor: theme.card, borderWidth: 1, borderRadius: 2 },
+                emphasis: { itemStyle: { borderColor: theme.text } } }]
+        });
+        opt.xAxis = Object.assign(opt.xAxis, { type: "category", data: heat.times.map(function (t) {
+            return echarts.format.formatTime("hh:mm:ss", t + shift, true);
+        }) });
+        opt.yAxis = Object.assign(opt.yAxis, { type: "category", data: rows.names, splitLine: { show: false },
+            axisLabel: { color: theme.text2, fontSize: 11.5 } });
+        delete opt.yAxis.minInterval;
+        opt.legend.show = false;
+        return opt;
+    }
+
+    function heatTable() {
+        var rows = heatRows(), heat = analysis().heat, shift = R.timeZoneOffset || 0, counts = {};
+        heat.cells.forEach(function (c) { counts[c[0] + "/" + (c[1] - rows.first)] = c[2]; });
+        return "<table class=\"data\"><thead><tr><th>Time</th>" + rows.names.map(function (n) {
+            return "<th class=\"num\">" + esc(n) + "</th>";
+        }).join("") + "</tr></thead><tbody>" + heat.times.map(function (t, x) {
+            return "<tr><td>" + esc(timeLabel(t + shift)) + "</td>" + rows.names.map(function (n, y) {
+                return "<td class=\"num\">" + fmtInt(counts[x + "/" + y] || 0) + "</td>";
+            }).join("") + "</tr>";
+        }).join("") + "</tbody></table>";
+    }
+
+    var LEVELS = {
+        good: { cls: "good", icon: "circle-check", text: "Good" },
+        info: { cls: "neutral", icon: "info-circle", text: "Note" },
+        warning: { cls: "warning", icon: "alert-triangle", text: "Warning" },
+        critical: { cls: "critical", icon: "circle-x", text: "Problem" }
+    };
+    var CHANGES = {
+        ERRORS: { cls: "critical", icon: "circle-x", text: "More errors" },
+        SLOWER: { cls: "serious", icon: "trending-up", text: "Slower" },
+        FASTER: { cls: "good", icon: "trending-down", text: "Faster" },
+        SAME: { cls: "neutral", icon: "minus", text: "Same" },
+        FEW: { cls: "neutral", icon: "info-circle", text: "Too few samples" },
+        NEW: { cls: "neutral", icon: "info-circle", text: "New" },
+        GONE: { cls: "neutral", icon: "info-circle", text: "Not in this run" }
+    };
+
+    function statusIcon(s) {
+        return "<span class=\"status " + s.cls + "\" role=\"img\" aria-label=\"" + esc(s.text) + "\">" + icon(s.icon) + "</span>";
+    }
+
+    function changeCount(state) {
+        return analysis().comparison.rows.filter(function (r) { return r.state === state; }).length;
+    }
+
+    // Overall judgement of the comparison: the worst change counts
+    function comparisonVerdict() {
+        var parts = [[changeCount("ERRORS"), "with more errors"], [changeCount("SLOWER"), "slower"], [changeCount("FASTER"), "faster"]]
+            .filter(function (p) { return p[0]; }).map(function (p) { return p[0] + " " + p[1]; });
+        return { status: changeCount("ERRORS") ? CHANGES.ERRORS : changeCount("SLOWER") ? CHANGES.SLOWER
+            : changeCount("FASTER") ? CHANGES.FASTER : LEVELS.good,
+            text: parts.length ? "Transactions: " + parts.join(", ") : "No transaction got faster or slower" };
+    }
+
+    // The finding that matters most: the first of the worst level
+    function mainFinding(findings) {
+        return ["critical", "warning", "good", "info"].map(function (level) {
+            return findings.filter(function (f) { return f.level === level; })[0];
+        }).filter(Boolean)[0];
+    }
+
+    function verdict(status, title, text, page) {
+        var tag = page ? "a" : "div";
+        return "<" + tag + " class=\"card verdict\"" + (page ? " href=\"#" + page + "\"" : "") + ">" + statusIcon(status)
+            + "<div><b>" + esc(title) + "</b><small>" + esc(text) + "</small></div></" + tag + ">";
+    }
+
+    function setupAnalysis() {
+        var a = analysis(), html = "";
+        var remove = function (selector) { document.querySelectorAll(selector).forEach(function (el) { el.remove(); }); };
+        if (a.limits) {
+            var missed = a.limits.filter(function (l) { return !l.passed; }).length;
+            html += missed ? verdict(LEVELS.critical, "Failed", missed + " of " + a.limits.length + " limits missed")
+                : verdict(LEVELS.good, "Passed", a.limits.length === 1 ? "The limit was kept" : "All " + a.limits.length + " limits kept");
+        }
+        document.getElementById("limits-card").hidden = !a.limits;
+        if (a.comparison) {
+            var v = comparisonVerdict();
+            html += verdict(v.status, "Compared with " + a.comparison.baseline, v.text, "comparison");
+            document.getElementById("nav-comparison").hidden = false;
+            if (!a.comparison.points.length) { remove(".baseline-chart"); }
+        } else {
+            remove("#page-comparison, #nav-comparison");
+            if (a.baselineProblem) { html += verdict(LEVELS.warning, "No comparison", a.baselineProblem); }
+        }
+        if (a.profile) {
+            var main = mainFinding(a.profile.findings);
+            html += verdict(LEVELS[main.level], a.profile.title, main.title, "test-type");
+            var nav = document.getElementById("nav-test-type");
+            nav.hidden = false;
+            nav.querySelector("span").textContent = a.profile.title;
+            document.getElementById("type-title").textContent = a.profile.title;
+            document.getElementById("type-question").textContent = a.profile.question;
+            document.getElementById("findings").innerHTML = a.profile.findings.map(function (f) {
+                return "<li>" + statusIcon(LEVELS[f.level]) + "<div><b>" + esc(f.title) + "</b><small>" + esc(f.text) + "</small></div></li>";
+            }).join("");
+            if (!a.profile.levels.length) { remove("#level-charts, #levels-card"); }
+        } else {
+            remove("#page-test-type, #nav-test-type");
+        }
+        if (!a.heat) { remove("#heat-card"); }
+        var el = document.getElementById("verdicts");
+        el.innerHTML = html;
+        el.hidden = !html;
+    }
+
+    function change(before, after) {
+        return num(before) && num(after) && before > 0 ? 100 * (after - before) / before : null;
+    }
+    function fmtChange(v) { return num(v) ? (v > 0 ? "+" : v < 0 ? "−" : "") + nf1.format(Math.abs(v)) + "%" : "–"; }
+
+    function renderComparison() {
+        var c = analysis().comparison;
+        if (!c) { return; }
+        var v = comparisonVerdict();
+        document.getElementById("comparison-head").innerHTML = "<ul class=\"findings\"><li>" + statusIcon(v.status) + "<div><b>" + esc(v.text)
+            + "</b><small>Baseline: " + esc(c.baseline) + (c.begin ? ", " + esc(timeLabel(c.begin + (R.timeZoneOffset || 0))) : "")
+            + (c.points.length ? "" : ". It has no figures over time, so there are no charts") + "</small></div></li></ul>";
+        document.getElementById("comparison-sub").textContent = "Judged by the " + c.judgedBy.replace("Average", "average")
+            + ": changes up to " + nf1.format(c.tolerance) + "% count as the same";
+        var hasPct = c.percentiles.length > 0;
+        if (c.total) {
+            var b = c.total.before, a = c.total.after;
+            var versus = function (before, after, f) { return "was " + esc(f(before)) + " (" + esc(fmtChange(change(before, after))) + ")"; };
+            document.getElementById("comparison-tiles").innerHTML =
+                tile("stopwatch", "Average response", esc(fmtMs(a.average)), versus(b.average, a.average, fmtMs))
+                + (hasPct ? tile("gauge", c.percentiles[1], esc(fmtMs(a.percentiles[1])), versus(b.percentiles[1], a.percentiles[1], fmtMs)) : "")
+                + tile("alert-triangle", "Error rate", esc(fmtPct(a.errors)), "was " + esc(fmtPct(b.errors)))
+                + tile("bolt", "Throughput", esc(fmtRate(a.throughput)), versus(b.throughput, a.throughput, fmtRate))
+                + tile("activity", "Samples", esc(fmtCompact(a.samples)), "was " + esc(fmtCompact(b.samples)));
+        }
+        var columns = [
+            { title: "Transaction", cls: "label", render: function (v) { return swatchFor(v) + esc(v); } },
+            { title: "Result", render: function (v, r) { return statusHtml(r.state); } }
+        ];
+        var before = function (f) { return { title: "Before", num: true, render: f }; };
+        var after = function (f) { return { title: "Now", num: true, render: f }; };
+        var changed = { title: "Change", num: true, render: fmtChange };
+        var group = [["", 2]];
+        if (hasPct) { columns.push(before(fmtMs), after(fmtMs), changed); group.push([c.percentiles[1], 3]); }
+        columns.push(before(fmtMs), after(fmtMs), changed, before(fmtPct), after(fmtPct), before(fmtRate), after(fmtRate));
+        group.push(["Average", 3], ["Errors", 2], ["Throughput", 2]);
+        var order = Object.keys(CHANGES);
+        var toRow = function (row) {
+            var b = row.before || {}, a = row.after || {}, values = [row.name, order.indexOf(row.state)];
+            if (hasPct) {
+                var pb = row.before ? b.percentiles[1] : null, pa = row.after ? a.percentiles[1] : null;
+                values.push(pb, pa, change(pb, pa));
+            }
+            return { state: CHANGES[row.state], values: values.concat([b.average, a.average, change(b.average, a.average),
+                b.errors, a.errors, b.throughput, a.throughput]) };
+        };
+        sortableTable("comparison-table", columns, c.rows.filter(function (r) { return matches(r.name); }).map(toRow),
+            c.total ? toRow(c.total) : null, [1, "asc"], group);
+    }
+
+    function renderAnalysisTables() {
+        var a = analysis();
+        if (a.limits) {
+            sortableTable("limits-table", [
+                { title: "Result", render: function (v) { return v ? statusHtml(LEVELS.good, "Kept") : statusHtml(LEVELS.critical, "Missed"); } },
+                { title: "Requests", cls: "label", render: function (v) { return v ? swatchFor(v) + esc(v) : "Whole run"; } },
+                { title: "Metric", render: esc },
+                { title: "Limit", num: true, render: esc },
+                { title: "Measured", num: true, render: esc }
+            ], a.limits.filter(function (l) { return !l.transaction || matches(l.transaction); }).map(function (l) {
+                return { values: [l.passed ? 1 : 0, l.transaction || "", l.metric, l.limit, l.actual] };
+            }), null, [0, "asc"]);
+        }
+        renderComparison();
+        if (a.profile && a.profile.levels.length) {
+            sortableTable("levels-table", [
+                { title: a.profile.loadUnit === "users" ? "Users" : "Request rate", render: function (v, r) {
+                    return esc(r.from === v ? loadLabel(v) : loadLabel(r.from) + " – " + loadLabel(v)); } },
+                { title: "Result", render: function (v) { return v ? statusHtml(LEVELS.critical, "Too much") : statusHtml(LEVELS.good, "Held"); } },
+                { title: "Average", num: true, render: fmtMs },
+                { title: "95th pct", num: true, render: fmtMs },
+                { title: "Errors", num: true, render: fmtPct },
+                { title: "Throughput", num: true, render: fmtRate },
+                { title: "Samples", num: true, render: fmtInt }
+            ], a.profile.levels.map(function (l) {
+                return { from: l.from, values: [l.to, l.failing ? 1 : 0, l.average, l.p95, l.errors, l.throughput, l.samples] };
+            }), null, [0, "asc"]);
+        }
+    }
+
     function buildOption(id) {
         var def = GRAPHS[id] || { kind: TIME, unit: "value" };
+        if (def.build) { return def.build(def); }
         if (def.kind === ERRORS) {
             return errorRows().length ? buildErrorsOption(id, def) : null;
         }
@@ -588,7 +893,8 @@
         if (card.showTable) {
             card.chartEl.hidden = true;
             card.tableEl.hidden = false;
-            card.tableEl.innerHTML = optionTable(option, GRAPHS[card.id] || {});
+            var def = GRAPHS[card.id] || {};
+            card.tableEl.innerHTML = def.table ? def.table() : optionTable(option, def);
             return;
         }
         card.tableEl.hidden = true;
@@ -645,15 +951,15 @@
             return html + "</tbody></table>";
         }
         var xs = {};
-        series.forEach(function (s) { s.data.forEach(function (p) { xs[p[0]] = true; }); });
+        series.forEach(function (s) { s.data.forEach(function (p) { xs[(p.value || p)[0]] = true; }); });
         var keys = Object.keys(xs).map(Number).sort(function (a, b) { return a - b; });
         var xf = xAxis.type === "time" ? timeLabel : (xAxis.axisLabel && xAxis.axisLabel.formatter) || nf1.format;
-        html += "<th>" + esc(xAxis.type === "time" ? "Time" : xAxis.name || "X") + "</th>" + series.map(function (s) {
+        html += "<th>" + esc(xAxis.type === "time" ? "Time" : xAxis.name || def.xTitle || "X") + "</th>" + series.map(function (s) {
             return "<th class=\"num\">" + esc(s.name) + "</th>";
         }).join("") + "</tr></thead><tbody>";
         var maps = series.map(function (s) {
             var m = {};
-            s.data.forEach(function (p) { m[p[0]] = p[1]; });
+            s.data.forEach(function (p) { p = p.value || p; m[p[0]] = p[1]; });
             return m;
         });
         keys.forEach(function (x) {
@@ -826,6 +1132,7 @@
         renderStatistics();
         renderApdex();
         renderErrors();
+        renderAnalysisTables();
     }
 
     // ---- header and tiles ----
@@ -967,6 +1274,7 @@
     function init() {
         readTheme();
         setupCustomPage();
+        setupAnalysis();
         document.querySelectorAll(".chart-card").forEach(function (el) { setupCard(el, el.getAttribute("data-graph")); });
 
         var input = document.getElementById("series-filter");

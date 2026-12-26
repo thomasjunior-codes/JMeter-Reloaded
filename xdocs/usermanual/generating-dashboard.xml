@@ -217,6 +217,30 @@ jmeter.save.saveservice.timestamp_format = ms
                             by Sampler table.<br/>
                             Default: <code>true</code>
                         </property>
+                        <property name="sla" required="No">
+                            Sets the pass/fail limits of the run, see
+                            <a href="#limits">Limits, comparison and type of test</a>.<br/>
+                            Default: ""
+                        </property>
+                        <property name="sla_exit_code" required="No">
+                            Sets the exit code of JMeter when a limit is missed.
+                            <code>0</code> only shows the result in the report.<br/>
+                            Default: <code>2</code>
+                        </property>
+                        <property name="baseline" required="No">
+                            Sets the earlier run to compare with: its report folder, or its
+                            results file in CSV format.<br/>
+                            Default: ""
+                        </property>
+                        <property name="baseline_tolerance" required="No">
+                            Changes of the response time up to this percentage count as the same.<br/>
+                            Default: <code>10</code>
+                        </property>
+                        <property name="test_type" required="No">
+                            Sets the type of the test: <code>load</code>, <code>stress</code>,
+                            <code>spike</code>, <code>soak</code> or <code>breakpoint</code>.<br/>
+                            Default: ""
+                        </property>
                         <property name="exported_transactions_pattern" required="No">
                             Regular expression used by the GUI menu item
                             "<code>Export transactions for report</code>" to select which
@@ -640,6 +664,46 @@ jmeter.reportgenerator.exporter.html.filters_only_sample_series=true
                 <p>You then only have to click on the <code>Generate report</code> button and wait for an information dialog to appear
                 <note>If report generation takes more than two minutes, adjust the property <code>generate_report_ui.generation_timeout</code></note></p>
              </subsection>
+
+            <subsection name="&sect-num;.3.4 Limits, comparison and type of test" anchor="limits">
+                <p>The report can judge a run. Nothing is judged by default; the settings are described in
+                <a href="#configuration_general">General settings</a>.</p>
+                <p><b>Pass/fail limits</b> are set with <code>jmeter.reportgenerator.sla</code>, separated by semicolons:</p>
+                <source>
+jmeter -g results.csv -o report -Jjmeter.reportgenerator.sla="p95&lt;800;errors&lt;=1;Login:avg&lt;300;Search.*:p99&lt;2 s"
+                </source>
+                <ul>
+                    <li>A limit is <code>[sample_name:]metric operator value[unit]</code>. Without a sample name it is for the whole run.
+                    The name can be a regular expression: the limit is then checked for each sample that matches.
+                    A sample that never ran misses its limit.</li>
+                    <li>The metrics are <code>avg</code>, <code>median</code>, <code>min</code>, <code>max</code>, <code>p90</code>, <code>p95</code>,
+                    <code>p99</code>, <code>errors</code> (percent), <code>throughput</code> (per second), <code>apdex</code> and <code>samples</code>.
+                    Times are in milliseconds, or with the unit <code>s</code>. The percentiles are those of <code>aggregate_rpt_pct1</code>,
+                    <code>aggregate_rpt_pct2</code> and <code>aggregate_rpt_pct3</code>.</li>
+                    <li>The operators are <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and <code>&gt;=</code>. A plain <code>=</code> means
+                    "at most" for times and errors, and "at least" for the other metrics.</li>
+                </ul>
+                <p>When a limit is missed, JMeter ends with the exit code <code>jmeter.reportgenerator.sla_exit_code</code>
+                (<code>2</code> by default), with <code>-g</code> as well as with <code>-n -e</code>. JMeter ends with exit code <code>1</code>
+                when the report cannot be generated with <code>-g</code>, or when a setting is not understood.</p>
+                <p><b>Comparison</b>: set <code>jmeter.reportgenerator.baseline</code> to the report folder or the CSV results file of an earlier
+                run. The report shows which transactions got faster or slower, by the second percentile (95 by default), and draws both runs
+                in the same charts. Reports of older versions can be a baseline too, but have no figures for the charts.
+                Changes of up to <code>jmeter.reportgenerator.baseline_tolerance</code> percent, or 5 milliseconds, count as the same.
+                Transactions with fewer than 20 samples are not judged.</p>
+                <p><b>Type of test</b>: <code>jmeter.reportgenerator.test_type</code> adds a page with the findings for this type:</p>
+                <ul>
+                    <li><code>load</code>: the results while at least 90% of the users were active, and whether they were stable.</li>
+                    <li><code>stress</code> and <code>breakpoint</code>: the load from which on the system misses the limits of the whole run
+                    on the average, the median, a percentile or the errors. Without such limits, it is the load from which on the 95th percentile is
+                    twice as high as at low load, or 5% of the requests fail. The load is the number of users, or the request rate when the
+                    number of users does not change.</li>
+                    <li><code>spike</code>: the results during the spike, and how long it took until response times and errors were back to normal.</li>
+                    <li><code>soak</code>: whether the last quarter of the full load was slower, or had more errors, than the first.</li>
+                </ul>
+                <note>The findings and the charts over time come from response times grouped in ranges of 2%, so their percentiles can differ
+                slightly from those of the Statistics table.</note>
+            </subsection>
 
             <subsection name="&sect-num;.4 Default graphs" anchor="default_graphs">
                 <note>Due to limitations of this early version, each default graph

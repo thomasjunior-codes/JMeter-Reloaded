@@ -17,9 +17,12 @@
 
 package org.apache.jmeter.report.dashboard
 
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.apache.jmeter.junit.JMeterTestCase
+import org.apache.jmeter.report.config.ConfigurationException
 import org.apache.jmeter.util.JMeterUtils
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -45,6 +48,12 @@ class ReportGeneratorTest : JMeterTestCase() {
     @BeforeEach
     fun useTempDirectoryForReportFiles() {
         JMeterUtils.setProperty("jmeter.reportgenerator.temp_dir", File(reportTempDirectory, "temp").absolutePath)
+    }
+
+    @AfterEach
+    fun forgetTemplateDirectory() {
+        // its directory is gone after the test that sets it
+        JMeterUtils.getJMeterProperties().remove("jmeter.reportgenerator.exporter.html.property.template_dir")
     }
 
     /**
@@ -106,6 +115,71 @@ class ReportGeneratorTest : JMeterTestCase() {
         val script = reportData.readText()
         assertTrue(script.contains("window.JMETER_REPORT"), "report-data.js should define window.JMETER_REPORT")
         assertTrue(script.contains("\"responseTimesOverTime\""), "report-data.js should contain the graph data")
+    }
+
+    private fun generate(output: File, vararg properties: Pair<String, String>): Pair<Int, JsonNode> {
+        val all = properties.toMap() + ("jmeter.reportgenerator.outputdir" to output.absolutePath)
+        try {
+            all.forEach { (key, value) -> JMeterUtils.setProperty(key, value) }
+            val generator = ReportGenerator(combine("testfiles", "HTMLReportTestFile.csv"), null)
+            generator.generate()
+            val script = File(output, "content/js/report-data.js").readText()
+            val analysis = script.lines().single { it.startsWith("    analysis: ") }.removePrefix("    analysis: ").removeSuffix(",")
+            return generator.exitCode to ObjectMapper().readTree(analysis)
+        } finally {
+            properties.forEach { (key, _) -> JMeterUtils.getJMeterProperties().remove(key) }
+        }
+    }
+
+    @Test
+    fun `limits decide on the exit code`() {
+        val (noLimits, plain) = generate(File(testDirectory, "plain"))
+        assertEquals(0, noLimits, "exit code without limits")
+        assertTrue(plain["limits"].isNull && plain["comparison"].isNull && plain["profile"].isNull, "nothing is judged by default")
+
+        val (kept, passed) = generate(File(testDirectory, "kept"), "jmeter.reportgenerator.sla" to "avg<1 s;samples>=1")
+        assertEquals(0, kept, "exit code when all limits are kept")
+        assertTrue(passed["limits"].all { it["passed"].asBoolean() }, "all limits are kept")
+
+        val (missed, failed) = generate(File(testDirectory, "missed"), "jmeter.reportgenerator.sla" to "avg<1 ms;JR-OK:errors<=1")
+        assertEquals(2, missed, "exit code when a limit is missed")
+        assertEquals(listOf(false, true), failed["limits"].map { it["passed"].asBoolean() }, "results of the limits")
+
+        val (ignored, _) = generate(
+            File(testDirectory, "ignored"),
+            "jmeter.reportgenerator.sla" to "avg<1 ms",
+            "jmeter.reportgenerator.sla_exit_code" to "0"
+        )
+        assertEquals(0, ignored, "exit code when missed limits are to be ignored")
+    }
+
+    @Test
+    fun `a run compared with itself has no changes`() {
+        val first = File(testDirectory, "first")
+        generate(first)
+        // a baseline can be a report, its results file, or a report by an older version with only statistics.json
+        val old = File(testDirectory, "old").apply { mkdirs() }
+        File(first, "statistics.json").copyTo(File(old, "statistics.json"))
+        for (baseline in listOf(first.absolutePath, combine("testfiles", "HTMLReportTestFile.csv"), old.absolutePath)) {
+            val (_, analysis) = generate(
+                File(testDirectory, "again" + File(baseline).name),
+                "jmeter.reportgenerator.baseline" to baseline,
+                "jmeter.reportgenerator.test_type" to "load"
+            )
+            val comparison = analysis["comparison"]
+            assertEquals("SAME", comparison["total"]["state"].asText(), "whole run compared with $baseline")
+            assertTrue(comparison["rows"].size() > 0, "transactions compared with $baseline")
+            assertTrue(comparison["rows"].all { it["state"].asText() in setOf("SAME", "FEW") }, "changes from $baseline: ${comparison["rows"]}")
+            assertEquals(baseline != old.absolutePath, comparison["points"].size() > 0, "figures over time of $baseline")
+            assertEquals("load", analysis["profile"]["type"].asText(), "type of test")
+        }
+    }
+
+    @Test
+    fun `mistakes in the settings are reported before the test runs`() {
+        for ((key, value) in listOf("sla" to "p95<<1", "test_type" to "lode", "baseline_tolerance" to "x")) {
+            assertThrows<ConfigurationException>(key) { generate(File(testDirectory, key), "jmeter.reportgenerator.$key" to value) }
+        }
     }
 
     @Test

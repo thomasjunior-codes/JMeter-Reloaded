@@ -137,6 +137,13 @@ Summary
     drags rows to another place, and a floating bar acts on all selected rows. They replace the Add, Delete, Up, Down and
     Add from Clipboard buttons under the tables. Text fields, cell editors and script areas have a flat, rounded style.
     The HTTP method is a drop-down with a Custom... entry for other methods and variables.</li>
+    <li>The HTML dashboard can judge a run. <code>jmeter.reportgenerator.sla</code> sets pass/fail limits for the whole run or per
+    transaction, such as <code>p95&lt;800;errors&lt;=1;Login:avg&lt;300</code>; JMeter then ends with exit code 2 when one is missed,
+    so a build can stop. <code>jmeter.reportgenerator.baseline</code> compares the run with an earlier one, and
+    <code>jmeter.reportgenerator.test_type</code> adds findings for a load, stress, spike, soak or breakpoint test, such as the load
+    at which the system breaks or how long it takes to recover. The dashboard also has a new response time heat map.
+    See <a href="usermanual/generating-dashboard.html#limits">Limits, comparison and type of test</a>.</li>
+    <li><code>jmeter.bat</code> and <code>jmeter-n.cmd</code> pass the exit code of JMeter on to PowerShell and build servers.</li>
     <li>JMeter Reloaded is made by SUDUMANN: the splash screen, the About dialog, the HTML report and the Live Dashboard show a "made by SUDUMANN" line.</li>
   </ul>
 

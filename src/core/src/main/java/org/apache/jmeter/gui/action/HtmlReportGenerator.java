@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeoutException;
 
+import org.apache.jmeter.report.analysis.AnalysisConfiguration;
 import org.apache.jmeter.util.JMeterUtils;
 import org.apache.jorphan.exec.SystemCommand;
 import org.jetbrains.annotations.VisibleForTesting;
@@ -123,6 +124,8 @@ public class HtmlReportGenerator {
         arguments.add(jmeterBinDir + "/jmeter.properties");
         arguments.add("-q");
         arguments.add(userPropertiesFilePath);
+        // a missed pass/fail limit is a result of the report, not an error in making it
+        arguments.add("-J" + AnalysisConfiguration.EXIT_CODE + "=0");
         arguments.add("-g");
         arguments.add(csvFilePath);
         arguments.add("-j");

@@ -51,3 +51,5 @@ call "%~dp0"jmeter -n -t "%~nx1" -j "%~n1.log" -l "%~n1.jtl" %2 %3 %4 %5 %6 %7 %
 popd
 
 :END
+rem Pass the exit code on: PowerShell and build servers would see 0 otherwise
+exit /b %ERRORLEVEL%

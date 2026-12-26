@@ -28,6 +28,7 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
 import org.apache.jmeter.JMeter;
+import org.apache.jmeter.report.analysis.RunAnalysis;
 import org.apache.jmeter.report.config.ExporterConfiguration;
 import org.apache.jmeter.report.config.GraphConfiguration;
 import org.apache.jmeter.report.config.ReportGeneratorConfiguration;
@@ -379,6 +380,10 @@ public class HtmlTemplateExporter extends AbstractDataExporter {
         // Add Top 5 errors by sampler consumer result to the data context
         addResultToContext(
                 ReportGenerator.TOP5_ERRORS_BY_SAMPLER_CONSUMER_NAME, storedData, dataContext, jsonizer);
+
+        // Add the limits, the comparison and the findings, which are JSON already
+        dataContext.put(RunAnalysis.DATA_RUN, storedData.get(RunAnalysis.DATA_RUN));
+        dataContext.put(RunAnalysis.DATA_ANALYSIS, storedData.get(RunAnalysis.DATA_ANALYSIS));
 
         // Collect graph results from sample context and transform them into
         // Json strings to inject in the data context

@@ -538,7 +538,7 @@ public class StandardJMeterEngine implements JMeterEngine, Runnable {
         JMeterContextService.endTest();
         if (JMeter.isNonGUI() && SYSTEM_EXIT_FORCED) {
             log.info("Forced JVM shutdown requested at end of test");
-            System.exit(0); // NOSONAR Intentional
+            System.exit(JMeter.getExitCode()); // NOSONAR Intentional
         }
     }
 

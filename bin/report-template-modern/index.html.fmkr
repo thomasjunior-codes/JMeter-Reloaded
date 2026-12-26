@@ -58,6 +58,10 @@
       <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6.5 7h11" /><path d="M6.5 17h11" /><path d="M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1" /><path d="M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1" /></symbol>
       <symbol id="i-list-details" viewBox="0 0 24 24"><path d="M13 5h8" /><path d="M13 9h5" /><path d="M13 15h8" /><path d="M13 19h5" /><path d="M3 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /><path d="M3 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></symbol>
       <symbol id="i-layout-dashboard" viewBox="0 0 24 24"><path d="M5 4h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1" /><path d="M5 16h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1" /><path d="M15 12h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1" /><path d="M15 4h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1" /></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12l14 0" /></symbol>
+      <symbol id="i-info-circle" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /><path d="M12 9h.01" /><path d="M11 12h1v4h1" /></symbol>
+      <symbol id="i-trending-down" viewBox="0 0 24 24"><path d="M3 7l6 6l4 -4l8 8" /><path d="M21 10l0 7l-7 0" /></symbol>
+      <symbol id="i-trending-up" viewBox="0 0 24 24"><path d="M3 17l6 -6l4 4l8 -8" /><path d="M14 7l7 0l0 7" /></symbol>
       <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008" /></symbol>
       <symbol id="i-printer" viewBox="0 0 24 24"><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><path d="M7 15a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -4" /></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></symbol>
@@ -77,6 +81,8 @@
     </div>
     <nav class="nav" aria-label="Report sections">
       <a href="#overview" data-page="overview"><svg><use href="#i-layout-dashboard"/></svg>Overview</a>
+      <a href="#test-type" data-page="test-type" id="nav-test-type" hidden><svg><use href="#i-flask"/></svg><span></span></a>
+      <a href="#comparison" data-page="comparison" id="nav-comparison" hidden><svg><use href="#i-arrows-exchange"/></svg>Comparison</a>
       <a href="#over-time" data-page="over-time"><svg><use href="#i-chart-line"/></svg>Over time</a>
       <a href="#throughput" data-page="throughput"><svg><use href="#i-bolt"/></svg>Throughput</a>
       <a href="#response-times" data-page="response-times"><svg><use href="#i-chart-histogram"/></svg>Response times</a>
@@ -111,7 +117,12 @@
     </header>
 
     <section class="page" id="page-overview" data-page="overview">
+      <div class="verdicts" id="verdicts" hidden></div>
       <div class="tiles" id="kpi-tiles"></div>
+      <div class="card table-card" id="limits-card" hidden>
+        <div class="card-head"><div class="card-titles"><h2>Limits</h2><span class="card-sub">What the run had to keep to pass</span></div></div>
+        <div class="table-wrap"><table class="data" id="limits-table"></table></div>
+      </div>
       <div class="grid two">
         <div class="card chart-card" data-graph="responseTimePercentilesOverTime" data-height="300"></div>
         <div class="card chart-card" data-graph="totalTPS" data-height="300"></div>
@@ -127,6 +138,46 @@
       <div class="card table-card">
         <div class="card-head"><div class="card-titles"><h2>Apdex</h2><span class="card-sub">Application Performance Index: 1 means every user was satisfied</span></div></div>
         <div class="table-wrap"><table class="data" id="apdex-table"></table></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-test-type" data-page="test-type" hidden>
+      <div class="card">
+        <div class="card-head"><div class="card-titles"><h2 id="type-title"></h2><span class="card-sub" id="type-question"></span></div></div>
+        <ul class="findings" id="findings"></ul>
+      </div>
+      <div class="grid two" id="level-charts">
+        <div class="card chart-card" data-graph="levelTimes" data-height="280"></div>
+        <div class="card chart-card" data-graph="levelThroughput" data-height="280"></div>
+      </div>
+      <div class="card table-card" id="levels-card">
+        <div class="card-head"><div class="card-titles"><h2>Results by load</h2><span class="card-sub">The part of the run in which the load grew</span></div></div>
+        <div class="table-wrap"><table class="data" id="levels-table"></table></div>
+      </div>
+      <div class="grid two">
+        <div class="card chart-card" data-graph="typeTimes" data-height="260"></div>
+        <div class="card chart-card" data-graph="typeUsers" data-height="260"></div>
+      </div>
+      <div class="grid two">
+        <div class="card chart-card" data-graph="typeThroughput" data-height="260"></div>
+        <div class="card chart-card" data-graph="typeErrors" data-height="260"></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-comparison" data-page="comparison" hidden>
+      <div class="card" id="comparison-head"></div>
+      <div class="tiles" id="comparison-tiles"></div>
+      <div class="card table-card">
+        <div class="card-head"><div class="card-titles"><h2>Changes by transaction</h2><span class="card-sub" id="comparison-sub"></span></div></div>
+        <div class="table-wrap"><table class="data" id="comparison-table"></table></div>
+      </div>
+      <div class="grid two baseline-chart">
+        <div class="card chart-card" data-graph="compareTimes" data-height="280"></div>
+        <div class="card chart-card" data-graph="compareThroughput" data-height="280"></div>
+      </div>
+      <div class="grid two baseline-chart">
+        <div class="card chart-card" data-graph="compareErrors" data-height="280"></div>
+        <div class="card chart-card" data-graph="compareUsers" data-height="280"></div>
       </div>
     </section>
 
@@ -158,6 +209,7 @@
 
     <section class="page" id="page-response-times" data-page="response-times" hidden>
       <div class="card chart-card" data-graph="responseTimePercentiles"></div>
+      <div class="card chart-card" data-graph="responseTimeHeat" id="heat-card"></div>
       <div class="card chart-card" data-graph="responseTimeDistribution"></div>
       <div class="grid two">
         <div class="card chart-card" data-graph="syntheticResponseTimeDistribution"></div>

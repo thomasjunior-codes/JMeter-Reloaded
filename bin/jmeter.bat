@@ -200,3 +200,5 @@ echo errorlevel=%ERRORLEVEL%
 pause
 
 :end
+rem Pass the exit code on: PowerShell and build servers would see 0 otherwise
+exit /b %ERRORLEVEL%

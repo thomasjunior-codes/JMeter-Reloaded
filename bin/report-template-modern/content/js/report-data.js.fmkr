@@ -30,6 +30,7 @@ window.JMETER_REPORT = {
     statistics: ${statisticsSummary!"null"},
     errors: ${errorsSummary!"null"},
     topErrors: ${top5ErrorsBySampler!"null"},
+    analysis: ${runAnalysis!"null"},
     graphs: {
 <#list graphConfigurations?keys?sort as key>
 <#assign cfg = graphConfigurations[key]>

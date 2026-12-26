@@ -343,6 +343,9 @@ public class JMeter implements JMeterPlugin {
     /** should delete result file / report folder before start ? */
     private boolean deleteResultFile = false;
 
+    /** exit code of a finished non-GUI run, not 0 when it missed a pass/fail limit of the report */
+    private static volatile int exitCode;
+
     public JMeter() {
         super();
     }
@@ -483,6 +486,9 @@ public class JMeter implements JMeterPlugin {
                     extractAndSetReportOutputFolder(parser, deleteResultFile);
                     ReportGenerator generator = new ReportGenerator(reportFile, null);
                     generator.generate();
+                    if (generator.getExitCode() != 0) {
+                        System.exit(generator.getExitCode()); // NOSONAR a pass/fail limit was missed
+                    }
                 } else if (parser.getArgumentById(NONGUI_OPT) == null) { // not non-GUI => GUI
                     PluginManager.install(this, true);
                     String initialTestFile = testFile;
@@ -1278,6 +1284,7 @@ public class JMeter implements JMeterPlugin {
                     log.info("Generating Dashboard");
                     reportGenerator.generate();
                     log.info("Dashboard generated");
+                    exitCode = reportGenerator.getExitCode();
                 } catch (Exception ex) {
                     System.err.println("Error generating the report: "+ex);//NOSONAR
                     log.error("Error generating the report: {}", ex.getMessage(), ex);
@@ -1285,6 +1292,9 @@ public class JMeter implements JMeterPlugin {
             }
             checkForRemainingThreads();
             println("... end of run");
+            if (exitCode != 0) {
+                exitAfterCurrentThread();
+            }
         }
 
         /**
@@ -1320,6 +1330,29 @@ public class JMeter implements JMeterPlugin {
                 log.debug("jmeter.exit.check.pause is <= 0, JMeter won't check for unterminated non-daemon threads");
             }
         }
+    }
+
+    /**
+     * Exit code of a finished non-GUI run.
+     *
+     * @return 0, or another value when the run missed a pass/fail limit of the report
+     * @since 6.0
+     */
+    public static int getExitCode() {
+        return exitCode;
+    }
+
+    /** Ends the JVM with the exit code of the run, once the current thread has told all listeners that the test ended. */
+    private static void exitAfterCurrentThread() {
+        Thread engine = Thread.currentThread();
+        new Thread(() -> {
+            try {
+                engine.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            System.exit(exitCode); // NOSONAR Intentional
+        }, "ExitCode").start();
     }
 
     private static void println(String str) {
