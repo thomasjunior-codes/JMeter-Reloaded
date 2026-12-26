@@ -17,39 +17,20 @@
 
 package org.apache.jmeter.gui.laf.soft;
 
-import java.awt.Component;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-
 import com.formdev.flatlaf.ui.FlatTextBorder;
-import com.formdev.flatlaf.ui.FlatUIUtils;
-import com.formdev.flatlaf.util.UIScale;
 
 /**
- * Text field border that makes text fields look pressed into the surface.
+ * Text field border: a thin line that turns into the accent color, with a soft ring around it, when the field has the focus.
  */
 public class SoftTextBorder extends FlatTextBorder {
-    private final SoftShadows shadows = SoftShadows.fromUIManager();
-    private final int insetSize = SoftShadows.getInt("Soft.insetShadowWidth", 4); // $NON-NLS-1$
-
-    @Override
-    public void paintBorder(Component c, Graphics g, int x, int y, int width, int height) {
-        super.paintBorder(c, g, x, y, width, height);
-        if (shadows.enabled && c.isEnabled() && !isCellEditor(c)) {
-            paintInset(shadows, g, x, y, width, height,
-                    UIScale.scale((float) getFocusWidth(c)), UIScale.scale((float) getArc(c)), insetSize);
-        }
+    public SoftTextBorder() {
+        SoftFields.style(this::styleField);
     }
 
-    static void paintInset(SoftShadows shadows, Graphics g, int x, int y, int width, int height,
-            float focusWidth, float arc, int insetSize) {
-        Graphics2D g2 = (Graphics2D) g.create();
-        try {
-            FlatUIUtils.setRenderingHints(g2);
-            shadows.paintInset(g2, x + focusWidth, y + focusWidth,
-                    width - 2 * focusWidth, height - 2 * focusWidth, arc, UIScale.scale((float) insetSize));
-        } finally {
-            g2.dispose();
-        }
+    private void styleField(SoftFields.Style style) {
+        borderColor = style.border();
+        focusColor = style.focus();
+        focusWidth = style.focusWidth();
+        innerFocusWidth = 0;
     }
 }

@@ -30,7 +30,7 @@ By The Apache Software Foundation
 #### Soft UI themes
 
 - Six themes built on [FlatLaf](https://www.formdev.com/flatlaf/): **Soft Dark** (the default), Soft Light,
-  Full Dark, Warm Brown, Dark Teal and Soft High Contrast. They have raised buttons and cards and pressed-in fields.
+  Full Dark, Warm Brown, Dark Teal and Soft High Contrast. They have raised buttons and cards, and flat, rounded fields with an accent ring on the one in use.
 - Accent colors: teal (the default), blue, violet or orange.
 - Pick a theme and accent in **Options > Look and Feel**.
 - Themed dialogs and title bars, Tabler icons, and a new logo and splash screen.
@@ -64,6 +64,7 @@ By The Apache Software Foundation
 #### Explorer in VS Code style
 
 - Compact rows, the same indent at every level, and indent guides.
+- Elements unfold and fold smoothly. Start JMeter with `-Dflatlaf.animation=false` to turn this off.
 - Element icons, and HTTP method badges (`GET`, `POST`, …) for requests.
 - A filter box that suggests matching elements as you type.
 - Hover buttons on each row:
@@ -87,9 +88,20 @@ By The Apache Software Foundation
 - The Name and Comments fields move out of the editors: rename in the explorer, comment from the menu.
 - Test bean properties sit two per line.
 - Groups of three or more radio buttons become drop-downs.
-- Tables have roomier rows.
+- Tables of parameters, variables, headers and the like are edited on the rows themselves:
+  - Point at a row for its buttons: copy, add a row below, delete.
+  - Drag a row by the handle at its left to move it.
+  - Drag over rows, or use `Shift` / `Ctrl` + click, to select several. A floating bar then offers copy, duplicate,
+    enable or disable (HTTP parameters), move up, move down and delete.
+  - Keys: `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Delete`, `Alt+Up` and `Alt+Down`.
+- The HTTP method is a drop-down. **Custom...** at its end takes any other method, or a variable such as `${method}`.
 - Forms narrow their fields to fit the window instead of running off its right edge.
 - Response Assertion keeps its patterns list under the matching rules.
+
+<p align="center">
+  <img src=".github/screenshots/table-rows.png" alt="Selected table rows with the floating action bar">
+  <br><sub>Several parameters selected: the floating bar copies, duplicates, disables, moves or deletes them together.</sub>
+</p>
 
 #### Pause and resume
 

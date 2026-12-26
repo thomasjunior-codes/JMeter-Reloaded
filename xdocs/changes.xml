@@ -131,6 +131,12 @@ Summary
     the element's menu without opening it; the editor keeps what it showed until a menu command runs. The live dashboard takes
     the colors of the JMeter theme, accent included. The Response Assertion keeps its patterns under the rules, and editors
     narrow their fields to fit the window instead of running off its right edge.</li>
+    <li>Elements of the explorer unfold and fold smoothly, one at a time or with Expand All and Collapse All.
+    Start JMeter with <code>-Dflatlaf.animation=false</code> to turn this off.</li>
+    <li>Tables are edited on the rows themselves: buttons to copy, insert and delete show on the row under the mouse, a handle
+    drags rows to another place, and a floating bar acts on all selected rows. They replace the Add, Delete, Up, Down and
+    Add from Clipboard buttons under the tables. Text fields, cell editors and script areas have a flat, rounded style.
+    The HTTP method is a drop-down with a Custom... entry for other methods and variables.</li>
     <li>JMeter Reloaded is made by SUDUMANN: the splash screen, the About dialog, the HTML report and the Live Dashboard show a "made by SUDUMANN" line.</li>
   </ul>
 

@@ -31,6 +31,7 @@ import java.awt.Point;
 import java.awt.event.ContainerAdapter;
 import java.awt.event.ContainerEvent;
 import java.awt.event.ItemEvent;
+import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,6 +49,7 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JPasswordField;
 import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
@@ -61,15 +63,23 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.ViewportLayout;
 import javax.swing.border.TitledBorder;
+import javax.swing.plaf.UIResource;
 import javax.swing.table.JTableHeader;
 import javax.swing.table.TableCellRenderer;
+import javax.swing.text.JTextComponent;
 
 import org.apache.jmeter.gui.NamePanel;
+import org.apache.jmeter.gui.util.HeaderAsPropertyRenderer;
+import org.apache.jmeter.gui.util.TextAreaCellRenderer;
 import org.apache.jmeter.testbeans.gui.GenericTestBeanCustomizer;
 import org.apache.jmeter.util.JMeterUtils;
 
 import net.miginfocom.swing.MigLayout;
 
+import com.formdev.flatlaf.FlatClientProperties;
+import com.formdev.flatlaf.FlatLaf;
+import com.formdev.flatlaf.ui.FlatBorder;
+import com.formdev.flatlaf.ui.FlatTextBorder;
 import com.formdev.flatlaf.util.UIScale;
 
 /**
@@ -81,7 +91,8 @@ import com.formdev.flatlaf.util.UIScale;
  *     <li>lays out the properties of test bean editors (JSR223 elements, CSV Data Set Config, ...) two per line,
  *     so that a script editor gets the height</li>
  *     <li>keeps single line fields of form grids from stretching over wide windows</li>
- *     <li>gives tables roomier rows and headings aligned with their values</li>
+ *     <li>gives tables roomier rows, headings aligned with their values, rounded cell editors and actions on their
+ *     rows ({@link TableActions})</li>
  * </ul>
  * Editors are polished each time they are shown, since some of them rebuild parts of themselves.
  */
@@ -94,6 +105,8 @@ final class EditorPolish {
     private static final String ROOMY = "modern.polish.roomy"; // $NON-NLS-1$
     /** Marks a test bean editor laid out in two columns. */
     private static final String TWO_COLUMNS = "modern.polish.columns"; // $NON-NLS-1$
+    /** Marks a table whose cell editors are restyled. */
+    private static final String SOFT_EDITORS = "modern.polish.cellEditors"; // $NON-NLS-1$
     /** Marks a radio button replaced by a drop-down list. */
     private static final String IN_DROPDOWN = "modern.polish.dropdown"; // $NON-NLS-1$
     private static final int MIN_RADIOS = 3;
@@ -106,6 +119,10 @@ final class EditorPolish {
     /** Marks an editor whose list was moved up. */
     private static final String LISTED = "modern.polish.listAtTop"; // $NON-NLS-1$
     private static final int LIST_MIN_ROWS = 2;
+    /** Marks a grid whose labels were moved to the middle of their fields. */
+    private static final String CENTERED = "modern.centeredLabels"; // $NON-NLS-1$
+    /** Fields higher than this hold more than one line. */
+    private static final int ONE_LINE_HEIGHT = 40;
     private static final int LIST_MAX_ROWS = 10;
     private static final int MESSAGE_ROWS = 4;
 
@@ -186,6 +203,7 @@ final class EditorPolish {
         }
         radiosToDropdowns(c);
         fieldThenOption(c);
+        centerLabels(c);
         if (c instanceof GenericTestBeanCustomizer customizer) {
             twoColumns(customizer);
         }
@@ -197,7 +215,9 @@ final class EditorPolish {
                 }
             } else if (child instanceof JTable table) {
                 alignHeader(table);
+                softCells(table);
                 roomyRows(table);
+                TableActions.install(table);
             } else if (child instanceof JTextField || child instanceof JComboBox || child instanceof JSpinner) {
                 limitFieldWidth((JComponent) child);
             }
@@ -353,6 +373,29 @@ final class EditorPolish {
             c.add(option, BorderLayout.EAST);
             if (option instanceof JComponent jc) {
                 jc.setBorder(BorderFactory.createEmptyBorder(0, UIScale.scale(10), 0, 0));
+            }
+        }
+    }
+
+    /** Grids that put labels at the top of their row: moves each label to the middle of the one-line field beside it. */
+    private static void centerLabels(Container c) {
+        if (!(c.getLayout() instanceof GridBagLayout gbl) || !(c instanceof JComponent grid) || grid.getClientProperty(CENTERED) != null) {
+            return;
+        }
+        grid.putClientProperty(CENTERED, true);
+        for (Component child : c.getComponents()) {
+            GridBagConstraints label = gbl.getConstraints(child);
+            if (!(child instanceof JLabel) || label.anchor != GridBagConstraints.NORTHWEST) {
+                continue;
+            }
+            for (Component other : c.getComponents()) {
+                GridBagConstraints field = gbl.getConstraints(other);
+                int height = other.getPreferredSize().height;
+                int space = height - child.getPreferredSize().height;
+                if (field.gridy == label.gridy && field.gridx == label.gridx + 1 && space > 0 && height <= UIScale.scale(ONE_LINE_HEIGHT)) {
+                    label.insets.top += space / 2;
+                    gbl.setConstraints(child, label);
+                }
             }
         }
     }
@@ -533,10 +576,12 @@ final class EditorPolish {
             table.getTableHeader().setPreferredSize(new Dimension(0, 0));
         }
         Runnable fit = () -> {
-            int rows = Math.max(LIST_MIN_ROWS, Math.min(LIST_MAX_ROWS, table.getRowCount() + 1));
+            int line = table.getRowHeight();
+            int wanted = Math.max(table.getPreferredSize().height, (table.getRowCount() + 1) * line);
             JTableHeader header = table.getTableHeader();
             Insets insets = list.getInsets();
-            int height = rows * table.getRowHeight() + (header == null || !header.isVisible() ? 0 : header.getPreferredSize().height)
+            int height = Math.max(LIST_MIN_ROWS * line, Math.min(LIST_MAX_ROWS * line, wanted))
+                    + (header == null || !header.isVisible() ? 0 : header.getPreferredSize().height)
                     + insets.top + insets.bottom;
             list.setPreferredSize(new Dimension(UIScale.scale(100), height));
             list.revalidate();
@@ -544,6 +589,7 @@ final class EditorPolish {
         fit.run();
         table.getModel().addTableModelListener(e -> SwingUtilities.invokeLater(fit));
         table.addPropertyChangeListener("rowHeight", e -> SwingUtilities.invokeLater(fit)); // $NON-NLS-1$
+        table.addPropertyChangeListener("preferredSize", e -> SwingUtilities.invokeLater(fit)); // $NON-NLS-1$
 
         JPanel stack = new JPanel();
         stack.setLayout(new BoxLayout(stack, BoxLayout.Y_AXIS));
@@ -621,11 +667,116 @@ final class EditorPolish {
         }
     }
 
+    /** Puts a heading above the start of its values, or above the middle of a column of check boxes. */
+    private record AlignedHeader(TableCellRenderer renderer) implements TableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus,
+                int row, int column) {
+            boolean blank = value == null || value.toString().isEmpty();
+            Component c = renderer.getTableCellRendererComponent(table, blank ? null : value, isSelected, hasFocus, row, column);
+            if (c instanceof JLabel label) {
+                String text = label.getText() == null ? "" : label.getText().trim(); // $NON-NLS-1$
+                label.setText(text.endsWith(":") ? text.substring(0, text.length() - 1) : text); // $NON-NLS-1$
+                boolean checks = !blank && table.getRowCount() > 0 && table.getColumnClass(column) == Boolean.class;
+                label.setHorizontalAlignment(checks ? SwingConstants.CENTER : SwingConstants.LEADING);
+            }
+            return c;
+        }
+    }
+
+    /**
+     * Shows the field that edits a cell as a rounded field with an accent outline, its text where the value was,
+     * instead of Swing's black box.
+     */
+    private static void softCells(JTable table) {
+        if (table.getClientProperty(SOFT_EDITORS) != null || !(UIManager.getLookAndFeel() instanceof FlatLaf)) {
+            return;
+        }
+        table.putClientProperty(SOFT_EDITORS, true);
+        // the outline around the whole table says nothing while a row or a cell shows the focus
+        if (SwingUtilities.getAncestorOfClass(JScrollPane.class, table) instanceof JScrollPane scroll
+                && scroll.getBorder() instanceof FlatBorder) {
+            scroll.putClientProperty(FlatClientProperties.STYLE,
+                    "focusedBorderColor: $Component.borderColor; focusWidth: 0; innerFocusWidth: 0"); // $NON-NLS-1$
+        }
+        if (table.getDefaultRenderer(String.class) instanceof TextAreaCellRenderer) {
+            table.setDefaultRenderer(String.class, new MultiLineCell());
+            table.setRowHeight(1); // roomyRows raises it to the height of other tables
+        }
+        for (int i = 0; i < table.getColumnCount(); i++) {
+            if (table.getColumnModel().getColumn(i).getCellRenderer() instanceof JPasswordField field) {
+                Insets margins = cellMargins();
+                field.setBorder(BorderFactory.createEmptyBorder(margins.top, margins.left, margins.bottom, margins.right));
+            }
+        }
+        // some editors paint their table white or light gray when it is turned on or off
+        PropertyChangeListener themed = e -> {
+            if (!(table.getBackground() instanceof UIResource)) {
+                table.setBackground(UIManager.getColor("Table.background")); // $NON-NLS-1$
+            }
+            if (!(table.getSelectionBackground() instanceof UIResource)) {
+                table.setSelectionBackground(UIManager.getColor("Table.selectionBackground")); // $NON-NLS-1$
+            }
+        };
+        themed.propertyChange(null);
+        table.addPropertyChangeListener("background", themed); // $NON-NLS-1$
+        table.addPropertyChangeListener("selectionBackground", themed); // $NON-NLS-1$
+        table.addPropertyChangeListener("tableCellEditor", e -> { // $NON-NLS-1$
+            if (table.getEditorComponent() instanceof JScrollPane scroll && scroll.getViewport().getView() instanceof JTextArea area) {
+                int line = UIScale.scale(2);
+                Insets margins = cellMargins();
+                scroll.setBorder(new CellEditorBorder(new Insets(line, line, line, line)));
+                area.setFont(table.getFont());
+                int top = MultiLineCell.topMargin(area) - line;
+                area.setBorder(BorderFactory.createEmptyBorder(top, margins.left - line, 0, margins.right - line));
+                MultiLineCell.grow(table, area);
+            } else if (table.getEditorComponent() instanceof JTextComponent field) {
+                field.setBorder(new CellEditorBorder(cellMargins()));
+                field.setBackground(ModernColors.lookup("TextField.background", ModernColors.panel())); // $NON-NLS-1$
+                field.setForeground(ModernColors.foreground());
+            }
+        });
+    }
+
+    private static final class CellEditorBorder extends FlatTextBorder {
+        private final Insets room;
+
+        CellEditorBorder(Insets room) {
+            this.room = room;
+            arc = 10;
+            focusWidth = 0;
+            innerFocusWidth = 0;
+            borderWidth = 1.5f;
+            borderColor = ModernColors.accent();
+            focusedBorderColor = borderColor;
+        }
+
+        @Override
+        protected boolean isCellEditor(Component c) {
+            // FlatLaf draws cell editors with square corners
+            return false;
+        }
+
+        @Override
+        public Insets getBorderInsets(Component c, Insets insets) {
+            insets.set(room.top, room.left, room.bottom, room.right);
+            return insets;
+        }
+    }
+
+    private static Insets cellMargins() {
+        Insets margins = UIManager.getInsets("Table.cellMargins"); // $NON-NLS-1$
+        return margins == null ? new Insets(1, 2, 1, 2) : UIScale.scale(margins);
+    }
+
     private static void alignHeader(JTable table) {
         JTableHeader header = table.getTableHeader();
         if (header != null) {
             TableCellRenderer renderer = header.getDefaultRenderer();
-            if (renderer instanceof JLabel l) {
+            if (renderer instanceof HeaderAsPropertyRenderer) {
+                // this one centers its text each time it is asked for it
+                header.setDefaultRenderer(new AlignedHeader(renderer));
+            } else if (renderer instanceof JLabel l) {
                 l.setHorizontalAlignment(SwingConstants.LEADING);
             }
         }

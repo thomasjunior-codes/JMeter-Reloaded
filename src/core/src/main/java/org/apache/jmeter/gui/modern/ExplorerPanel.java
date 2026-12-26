@@ -100,17 +100,20 @@ final class ExplorerPanel extends Surface {
         tree.setCellRenderer(renderer);
         ExplorerRename.install(tree, renderer);
         tree.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        JLayer<JTree> layer = new JLayer<>(tree, hoverUI);
+        ExplorerAnimation animation = new ExplorerAnimation(tree, layer);
+        hoverUI.setAnimation(animation);
         // the same step for every level; a new look and feel installs its own values, so they are set again
         Runnable layout = () -> {
             if (tree.getUI() instanceof BasicTreeUI ui) {
                 ui.setLeftChildIndent(UIScale.scale(LEFT_INDENT));
                 ui.setRightChildIndent(UIScale.scale(RIGHT_INDENT));
+                animation.installChevrons(ui);
             }
             tree.setRowHeight(UIScale.scale(ROW_HEIGHT));
         };
         layout.run();
         tree.addPropertyChangeListener("UI", e -> SwingUtilities.invokeLater(layout)); // $NON-NLS-1$
-        JLayer<JTree> layer = new JLayer<>(tree, hoverUI);
         JScrollPane scroll = new JScrollPane(layer);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getVerticalScrollBar().setUnitIncrement(16);
@@ -131,16 +134,19 @@ final class ExplorerPanel extends Surface {
 
             @Override
             public void treeNodesInserted(TreeModelEvent e) {
+                animation.modelChanged();
                 modelChanged();
             }
 
             @Override
             public void treeNodesRemoved(TreeModelEvent e) {
+                animation.modelChanged();
                 modelChanged();
             }
 
             @Override
             public void treeStructureChanged(TreeModelEvent e) {
+                animation.modelChanged();
                 modelChanged();
             }
         });

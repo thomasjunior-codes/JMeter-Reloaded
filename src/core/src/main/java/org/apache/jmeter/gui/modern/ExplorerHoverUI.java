@@ -114,6 +114,12 @@ final class ExplorerHoverUI extends LayerUI<JTree> {
     private Action hoverAction;
     /** Opens an element in a tab of its own: what a middle click does. */
     private transient Consumer<JMeterTreeNode> openInNewTab = node -> { };
+    /** Moves the rows when elements expand or collapse. */
+    private transient ExplorerAnimation animation;
+
+    void setAnimation(ExplorerAnimation animation) {
+        this.animation = animation;
+    }
 
     @Override
     public void installUI(JComponent c) {
@@ -157,6 +163,15 @@ final class ExplorerHoverUI extends LayerUI<JTree> {
 
     @Override
     public void paint(Graphics g, JComponent c) {
+        if (animation == null) {
+            paintTree(g, c);
+        } else {
+            animation.paint(g, part -> paintTree(part, c));
+        }
+    }
+
+    /** Paints the tree and what the explorer adds to it. */
+    private void paintTree(Graphics g, JComponent c) {
         super.paint(g, c);
         JTree tree = (JTree) ((JLayer<?>) c).getView();
         Graphics2D g2 = (Graphics2D) g.create();
@@ -166,7 +181,8 @@ final class ExplorerHoverUI extends LayerUI<JTree> {
             g2.translate(origin.x, origin.y);
             paintIndentGuides(tree, g2);
             // the rows that run keep their stop button, so a running test is easy to stop
-            for (int row = 0; row < tree.getRowCount(); row++) {
+            int last = lastRow(tree, g2);
+            for (int row = firstRow(tree, g2); row >= 0 && row <= last; row++) {
                 if (row != hoverRow && isRunningRow(tree, row)) {
                     Rectangle bounds = tree.getRowBounds(row);
                     if (bounds != null) {
@@ -211,10 +227,23 @@ final class ExplorerHoverUI extends LayerUI<JTree> {
         int width = Math.max(1, UIScale.scale(1));
         // open guides: path length, x, top, active
         Deque<int[]> open = new ArrayDeque<>();
-        int rows = tree.getRowCount();
+        int first = firstRow(tree, g2);
+        int last = lastRow(tree, g2);
+        // the guides that come from above the painted rows, outermost first
+        List<TreePath> ancestors = new ArrayList<>();
+        for (TreePath p = tree.getPathForRow(first).getParentPath(); p != null; p = p.getParentPath()) {
+            ancestors.add(0, p);
+        }
+        for (TreePath ancestor : ancestors) {
+            Rectangle bounds = tree.getPathBounds(ancestor);
+            if (bounds != null) {
+                open.push(new int[] {ancestor.getPathCount(), bounds.x - ui.getRightChildIndent() + 1,
+                        bounds.y + bounds.height, ancestor.equals(activeParent) ? 1 : 0});
+            }
+        }
         int bottom = 0;
-        for (int row = 0; row <= rows; row++) {
-            TreePath path = row < rows ? tree.getPathForRow(row) : null;
+        for (int row = first; row <= last + 1; row++) {
+            TreePath path = row <= last ? tree.getPathForRow(row) : null;
             Rectangle bounds = path == null ? null : tree.getRowBounds(row);
             int length = path == null || bounds == null ? 0 : path.getPathCount();
             int top = bounds == null ? bottom : bounds.y;
@@ -233,6 +262,18 @@ final class ExplorerHoverUI extends LayerUI<JTree> {
                 open.push(new int[] {length, x, bottom, path.equals(activeParent) ? 1 : 0});
             }
         }
+    }
+
+    /** The first row to paint. */
+    private static int firstRow(JTree tree, Graphics2D g2) {
+        Rectangle clip = g2.getClipBounds();
+        return clip == null ? 0 : tree.getClosestRowForLocation(0, clip.y);
+    }
+
+    /** The last row to paint. */
+    private static int lastRow(JTree tree, Graphics2D g2) {
+        Rectangle clip = g2.getClipBounds();
+        return clip == null ? tree.getRowCount() - 1 : tree.getClosestRowForLocation(0, clip.y + clip.height);
     }
 
     private void paintMenuOutline(JTree tree, Graphics2D g2) {

@@ -17,25 +17,20 @@
 
 package org.apache.jmeter.gui.laf.soft;
 
-import java.awt.Component;
-import java.awt.Graphics;
-
 import com.formdev.flatlaf.ui.FlatRoundBorder;
-import com.formdev.flatlaf.util.UIScale;
 
 /**
- * Combo box and spinner border that makes them look pressed into the surface, like text fields.
+ * Combo box and spinner border: a thin line that turns into the accent color, with a soft ring around it, when the field has the focus.
  */
 public class SoftRoundBorder extends FlatRoundBorder {
-    private final SoftShadows shadows = SoftShadows.fromUIManager();
-    private final int insetSize = SoftShadows.getInt("Soft.insetShadowWidth", 4); // $NON-NLS-1$
+    public SoftRoundBorder() {
+        SoftFields.style(this::styleField);
+    }
 
-    @Override
-    public void paintBorder(Component c, Graphics g, int x, int y, int width, int height) {
-        super.paintBorder(c, g, x, y, width, height);
-        if (shadows.enabled && c.isEnabled() && !isCellEditor(c)) {
-            SoftTextBorder.paintInset(shadows, g, x, y, width, height,
-                    UIScale.scale((float) getFocusWidth(c)), UIScale.scale((float) getArc(c)), insetSize);
-        }
+    private void styleField(SoftFields.Style style) {
+        borderColor = style.border();
+        focusColor = style.focus();
+        focusWidth = style.focusWidth();
+        innerFocusWidth = 0;
     }
 }

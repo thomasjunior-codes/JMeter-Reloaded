@@ -31,6 +31,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 import org.apache.jmeter.gui.action.LookAndFeelCommand;
+import org.apache.jmeter.gui.modern.ScriptAreaColors;
 import org.apache.jmeter.util.JMeterUtils;
 import org.apache.jorphan.gui.JFactory;
 import org.apache.jorphan.gui.JMeterUIDefaults;
@@ -274,6 +275,7 @@ public class JSyntaxTextArea extends RSyntaxTextArea {
                 // Pretend syntax textarea theme was designed for the current LaF
                 jSyntaxTextArea.setBackground(color);
             }
+            ScriptAreaColors.apply(jSyntaxTextArea);
         }
     }
 

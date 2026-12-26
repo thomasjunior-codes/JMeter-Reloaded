@@ -362,8 +362,8 @@ public class UrlConfigGui extends JPanel implements ChangeListener {
         contentEncoding = new JLabeledTextField(JMeterUtils.getResString("content_encoding"), 7); // $NON-NLS-1$
 
         if (notConfigOnly){
-            method = new JLabeledChoice(JMeterUtils.getResString("method"), // $NON-NLS-1$
-                    getUrlConfigDefaults().getValidMethods(), true, false);
+            method = new MethodChoice(JMeterUtils.getResString("method"), // $NON-NLS-1$
+                    getUrlConfigDefaults().getValidMethods());
             method.addChangeListener(this);
         }
 
