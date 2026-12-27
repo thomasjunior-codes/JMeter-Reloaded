@@ -47,6 +47,23 @@ final class LivePage {
     private static final Pattern GRAPH = Pattern.compile("data-graph=\"([A-Za-z]+)\""); // $NON-NLS-1$
     private static final String HTML = "<html lang=\"en\">"; // $NON-NLS-1$
 
+    /**
+     * The web view of JavaFX draws everything that follows {@code setTransform} inside a clip area shifted by the
+     * corner of that area, so the lines of the charts left their axes. The same change made relative to the current
+     * transform is drawn correctly.
+     */
+    private static final String CANVAS_FIX = String.join("\n", // $NON-NLS-1$
+            "(function () {", // $NON-NLS-1$
+            "  var p = CanvasRenderingContext2D.prototype, set = p.setTransform;", // $NON-NLS-1$
+            "  p.setTransform = function (a, b, c, d, e, f) {", // $NON-NLS-1$
+            "    var m = this.getTransform && this.getTransform(), k = m && m.a * m.d - m.b * m.c;", // $NON-NLS-1$
+            "    if (!k || arguments.length !== 6) { return set.apply(this, arguments); }", // $NON-NLS-1$
+            "    this.transform((m.d * a - m.c * b) / k, (m.a * b - m.b * a) / k,", // $NON-NLS-1$
+            "        (m.d * c - m.c * d) / k, (m.a * d - m.b * c) / k,", // $NON-NLS-1$
+            "        (m.d * (e - m.e) - m.c * (f - m.f)) / k, (m.a * (f - m.f) - m.b * (e - m.e)) / k);", // $NON-NLS-1$
+            "  };", // $NON-NLS-1$
+            "}());"); // $NON-NLS-1$
+
     private LivePage() {
     }
 
@@ -73,7 +90,8 @@ final class LivePage {
         html = replace(html, HTML, "<html lang=\"en\" class=\"live\" data-theme-choice=\"" // $NON-NLS-1$
                 + (dark ? "dark" : "light") + "\" data-theme=\"" + (dark ? "dark" : "light") + "\">");
         html = replace(html, CSS, "<style>\n" + read(new File(dir, "content/css/report.css")) + "\n</style>"); // $NON-NLS-1$ // $NON-NLS-2$ // $NON-NLS-3$
-        html = replace(html, ECHARTS, script(read(new File(dir, "content/vendor/echarts/echarts.min.js")))); // $NON-NLS-1$
+        html = replace(html, ECHARTS, script(CANVAS_FIX) + "\n" // $NON-NLS-1$
+                + script(read(new File(dir, "content/vendor/echarts/echarts.min.js")))); // $NON-NLS-1$
         html = replace(html, DATA, script("window.JMETER_REPORT = { title: \"\", live: { running: false }, graphs: {}, graphTitles: " // $NON-NLS-1$
                 + graphTitles(html) + " };")); // $NON-NLS-1$
         html = replace(html, REPORT, script(read(new File(dir, "content/js/report.js")))); // $NON-NLS-1$

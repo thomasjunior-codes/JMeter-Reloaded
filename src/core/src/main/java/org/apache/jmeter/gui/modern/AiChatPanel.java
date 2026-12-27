@@ -72,6 +72,8 @@ import javax.swing.UIManager;
 import org.apache.jmeter.gui.GuiPackage;
 import org.apache.jmeter.gui.action.AiPlanLoader;
 import org.apache.jmeter.util.JMeterUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.util.UIScale;
@@ -81,6 +83,7 @@ import com.formdev.flatlaf.util.UIScale;
  * or to add it to the open plan. The open plan goes with each message while "Share the open plan" is ticked.
  */
 final class AiChatPanel extends Surface {
+    private static final Logger log = LoggerFactory.getLogger(AiChatPanel.class);
     private static final long serialVersionUID = 1L;
     private static final Executor WORKER = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "AI assistant"); // $NON-NLS-1$
@@ -678,15 +681,20 @@ final class AiChatPanel extends Surface {
             try {
                 return AiPlans.checkedFile(plan);
             } catch (IOException e) {
-                String reason = e.getMessage() == null ? e.toString() : e.getMessage().strip();
-                String why = reason.length() > 1500 ? reason.substring(0, 1500) + "..." : reason; // $NON-NLS-1$
-                String shortReason = AiPlans.shortReason(reason);
-                JButton fix = new JButton(text("modern_ai_fix_plan")); // $NON-NLS-1$
-                fix.addActionListener(ev -> ask.accept(format("modern_ai_fix_shown", shortReason), // $NON-NLS-1$
-                        format("modern_ai_fix_request", why))); // $NON-NLS-1$
-                showStatus(format("modern_ai_plan_invalid", shortReason), ModernColors.RED, fix); // $NON-NLS-1$
+                refused(e);
                 return null;
             }
+        }
+
+        /** Says why the plan was not loaded and offers to send that back to the assistant. */
+        private void refused(IOException e) {
+            String reason = e.getMessage() == null ? e.toString() : e.getMessage().strip();
+            String why = reason.length() > 1500 ? reason.substring(0, 1500) + "..." : reason; // $NON-NLS-1$
+            String shortReason = AiPlans.shortReason(reason);
+            JButton fix = new JButton(text("modern_ai_fix_plan")); // $NON-NLS-1$
+            fix.addActionListener(ev -> ask.accept(format("modern_ai_fix_shown", shortReason), // $NON-NLS-1$
+                    format("modern_ai_fix_request", why))); // $NON-NLS-1$
+            showStatus(format("modern_ai_plan_invalid", shortReason), ModernColors.RED, fix); // $NON-NLS-1$
         }
 
         private void load(boolean merge) {
@@ -706,7 +714,10 @@ final class AiChatPanel extends Surface {
             try {
                 AiPlanLoader.apply(this, file);
             } catch (IOException e) {
-                showStatus(format("modern_ai_plan_invalid", AiPlans.shortReason(e.getMessage())), ModernColors.RED); // $NON-NLS-1$
+                if (before != null) {
+                    bringBack(before);
+                }
+                refused(e);
                 return;
             }
             GuiPackage gui = GuiPackage.getInstance();
@@ -732,6 +743,15 @@ final class AiChatPanel extends Surface {
                 showStatus(text("modern_ai_undone"), null); // $NON-NLS-1$
             } catch (IOException e) {
                 showStatus(AiPlans.shortReason(e.getMessage()), ModernColors.RED);
+            }
+        }
+
+        /** Puts the plan back after a change that failed half way; the status keeps saying why it failed. */
+        private void bringBack(File before) {
+            try {
+                AiPlanLoader.apply(this, before);
+            } catch (IOException e) {
+                log.warn("Could not restore the plan from {}", before, e); // $NON-NLS-1$
             }
         }
 
@@ -772,6 +792,9 @@ final class AiChatPanel extends Surface {
             extra.add(status);
             revalidate();
             repaint();
+            // the card is usually the last thing in the chat, so the outcome would otherwise land out of sight
+            JPanel added = status;
+            SwingUtilities.invokeLater(() -> added.scrollRectToVisible(new Rectangle(added.getSize())));
         }
     }
 

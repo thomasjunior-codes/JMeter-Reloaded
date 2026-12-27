@@ -909,10 +909,10 @@
                 iconStyle: { opacity: 0, borderWidth: 0 }, emphasis: { iconStyle: { opacity: 0 } },
                 feature: { dataZoom: { yAxisIndex: "none" } } };
         }
-        if (live) {
-            // The web view of JMeter (JavaFX WebKit) draws clipped series shifted away from their axes
-            [].concat(option.series || []).forEach(function (series) { series.clip = false; });
-        }
+        // The chart library looks series up by name in plain objects, so a transaction named __proto__ breaks it
+        [].concat(option.series || []).forEach(function (series) {
+            if (series.name in Object.prototype) { series.name += "\u200B"; }
+        });
         if (card.chart && update) {
             // New data for the same chart: keep the zoom and the series hidden in the legend
             card.chart.setOption(option, { replaceMerge: ["series"] });
@@ -1059,7 +1059,9 @@
         var maxP2 = Math.max.apply(null, (stats.items || []).map(function (it) { return it.data[COL.p2] || 0; }).concat([1]));
         var ms = function (v) { return num(v) ? nf2.format(v) : "–"; };
         var columns = t.map(function (title, i) {
-            var c = { title: title, num: i > 0, render: function (v) { return num(v) ? nf2.format(v) : esc(v); } };
+            // a run that takes no time has an infinite throughput: show a dash rather than "Infinity"
+            var c = { title: title, num: i > 0,
+                render: function (v) { return typeof v !== "number" ? esc(v) : num(v) ? nf2.format(v) : "–"; } };
             if (i === COL.label) { c.cls = "label"; c.render = function (v) { return swatchFor(v) + esc(v); }; }
             if (i === COL.samples || i === COL.fail) { c.render = fmtInt; }
             if (i === COL.errPct) {

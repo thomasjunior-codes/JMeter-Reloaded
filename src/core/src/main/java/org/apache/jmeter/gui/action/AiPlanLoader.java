@@ -82,7 +82,7 @@ public final class AiPlanLoader {
         gui.clearTestPlan((TestElement) tree.getArray()[0]);
         try {
             gui.addSubTree(tree);
-        } catch (IllegalUserActionException e) {
+        } catch (IllegalUserActionException | RuntimeException e) {
             throw new IOException(e.getMessage(), e);
         }
         gui.updateCurrentGui();

@@ -118,6 +118,9 @@ public final class RunAnalysis {
         File file = configuration.baseline();
         try {
             RunData baseline = readBaseline(file, reader);
+            if (baseline.total() == null || baseline.total().samples() == 0) {
+                throw new IOException("it holds no samples"); // $NON-NLS-1$
+            }
             comparison = Comparison.of(baseline, run, configuration.tolerance());
         } catch (Exception e) {
             // the report of the run is still worth having

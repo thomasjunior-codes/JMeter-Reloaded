@@ -22,16 +22,40 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.List;
 
+import org.apache.jmeter.junit.JMeterTestCase;
+import org.apache.jmeter.save.SaveService;
+import org.apache.jmeter.testelement.TestPlan;
+import org.apache.jmeter.threads.ThreadGroup;
+import org.apache.jorphan.collections.HashTree;
 import org.junit.jupiter.api.Test;
 
-class AiPlansTest {
+class AiPlansTest extends JMeterTestCase {
     private static final String PLAN = "<jmeterTestPlan version=\"1.2\">\n  <hashTree>\n"
             + "    <TestPlan guiclass=\"TestPlanGui\" testclass=\"TestPlan\" testname=\"Shop\">\n"
             + "      <elementProp name=\"vars\" elementType=\"Arguments\" testname=\"User Defined Variables\"/>\n    </TestPlan>\n"
             + "    <hashTree>\n      <ThreadGroup testname=\"Users\"/>\n      <hashTree/>\n    </hashTree>\n"
             + "  </hashTree>\n</jmeterTestPlan>";
+
+    @Test
+    void partsTheEditorsNeedAreFilledIn() throws IOException {
+        File file = AiPlans.checkedFile("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                + "<jmeterTestPlan version=\"1.2\" properties=\"5.0\"><hashTree>"
+                + "<TestPlan guiclass=\"TestPlanGui\" testclass=\"TestPlan\" testname=\"Shop\"/><hashTree>"
+                + "<ThreadGroup guiclass=\"ThreadGroupGui\" testclass=\"ThreadGroup\" testname=\"Users\">"
+                + "<stringProp name=\"ThreadGroup.num_threads\">7</stringProp></ThreadGroup><hashTree/>"
+                + "</hashTree></hashTree></jmeterTestPlan>");
+
+        HashTree tree = SaveService.loadTree(file);
+        TestPlan plan = (TestPlan) tree.getArray()[0];
+        ThreadGroup group = (ThreadGroup) tree.getTree(plan).getArray()[0];
+        assertTrue(plan.getPropertyOrNull("TestPlan.user_defined_variables") != null, "variables of the plan");
+        assertTrue(group.getSamplerController() != null, "loop settings of the thread group");
+        assertEquals(7, group.getNumThreads(), "what the plan says is kept");
+    }
 
     @Test
     void splitsProseAndCode() {

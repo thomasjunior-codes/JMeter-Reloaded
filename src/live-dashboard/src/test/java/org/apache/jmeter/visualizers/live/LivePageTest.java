@@ -31,4 +31,13 @@ class LivePageTest extends JMeterTestCase {
         assertTrue(page.contains("\"totalTPS\":\"Total Transactions Per Second\""), "title of totalTPS");
         assertTrue(page.contains("\"timeVsThreads\":\"Time VS Threads\""), "title of timeVsThreads");
     }
+
+    /** JavaFX draws the chart lines away from their axes unless the page changes setTransform first. */
+    @Test
+    void canvasFixComesBeforeTheCharts() throws IOException {
+        String page = LivePage.build("Live Dashboard", true);
+        int fix = page.indexOf("p.setTransform = function");
+        assertTrue(fix >= 0 && fix < page.indexOf("echarts", fix), "the fix is in the page, ahead of the chart library");
+        assertTrue(fix < page.indexOf("window.JMETER_REPORT"), "the fix runs before the report scripts");
+    }
 }

@@ -20,6 +20,7 @@ package org.apache.jmeter.gui.modern;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -28,8 +29,15 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.apache.jmeter.gui.GuiPackage;
+import org.apache.jmeter.gui.JMeterGUIComponent;
 import org.apache.jmeter.gui.tree.JMeterTreeNode;
 import org.apache.jmeter.save.SaveService;
+import org.apache.jmeter.testbeans.gui.TestBeanGUI;
+import org.apache.jmeter.testelement.TestElement;
+import org.apache.jmeter.testelement.property.CollectionProperty;
+import org.apache.jmeter.testelement.property.JMeterProperty;
+import org.apache.jmeter.testelement.property.PropertyIterator;
+import org.apache.jmeter.testelement.property.TestElementProperty;
 import org.apache.jorphan.collections.HashTree;
 
 /** What the assistant knows about test plans: its instructions, and how plans travel between the chat and JMeter. */
@@ -127,7 +135,8 @@ final class AiPlans {
     }
 
     /**
-     * Writes the plan to a temporary file and loads it, so it is checked before it replaces anything.
+     * Writes the plan to a temporary file and loads it, so it is checked before it replaces anything. Nested parts
+     * that a hand-written plan leaves out, and that the editors and the engine rely on, are filled in.
      *
      * @param plan the JMX
      * @return the file holding the plan
@@ -142,10 +151,52 @@ final class AiPlans {
             if (tree == null || tree.isEmpty()) {
                 throw new IOException("The plan is empty or is not a JMeter test plan."); // $NON-NLS-1$
             }
-        } catch (RuntimeException e) {
+            if (complete(tree)) {
+                try (OutputStream out = Files.newOutputStream(file.toPath())) {
+                    SaveService.saveTree(tree, out);
+                }
+            }
+        } catch (RuntimeException | ReflectiveOperationException e) {
             throw new IOException(e.getMessage(), e);
         }
         return file;
+    }
+
+    /** @return true when a nested part was added to any element of the tree */
+    private static boolean complete(HashTree tree) throws ReflectiveOperationException {
+        boolean changed = false;
+        for (Object key : tree.list()) {
+            if (key instanceof TestElement element) {
+                changed |= addMissingParts(element);
+            }
+            changed |= complete(tree.getTree(key));
+        }
+        return changed;
+    }
+
+    /**
+     * Gives the element the nested elements and lists a new one of its kind has, such as the loop settings of a
+     * thread group, without touching anything the plan says.
+     */
+    private static boolean addMissingParts(TestElement element) throws ReflectiveOperationException {
+        String guiClass = element.getPropertyAsString(TestElement.GUI_CLASS);
+        if (guiClass.isEmpty() || TestBeanGUI.class.getName().equals(guiClass)) {
+            return false;
+        }
+        // a new editor, not the shared one: that one may be showing an element of the open plan
+        JMeterGUIComponent editor = Class.forName(guiClass).asSubclass(JMeterGUIComponent.class)
+                .getDeclaredConstructor().newInstance();
+        PropertyIterator defaults = editor.createTestElement().propertyIterator();
+        boolean changed = false;
+        while (defaults.hasNext()) {
+            JMeterProperty property = defaults.next();
+            boolean part = property instanceof TestElementProperty || property instanceof CollectionProperty;
+            if (part && element.getPropertyOrNull(property.getName()) == null) {
+                element.setProperty(property.clone());
+                changed = true;
+            }
+        }
+        return changed;
     }
 
     /**
